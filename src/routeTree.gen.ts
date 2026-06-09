@@ -12,10 +12,18 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as AuthenticatedRoomsRouteImport } from './routes/_authenticated/rooms'
 import { Route as AuthenticatedReservationsRouteImport } from './routes/_authenticated/reservations'
 import { Route as AuthenticatedPlannerRouteImport } from './routes/_authenticated/planner'
+import { Route as AuthenticatedPaymentsRouteImport } from './routes/_authenticated/payments'
+import { Route as AuthenticatedIstatRouteImport } from './routes/_authenticated/istat'
+import { Route as AuthenticatedHousekeepingRouteImport } from './routes/_authenticated/housekeeping'
+import { Route as AuthenticatedGuestsRouteImport } from './routes/_authenticated/guests'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedAlloggiatiRouteImport } from './routes/_authenticated/alloggiati'
 import { Route as AuthenticatedReservationsNewRouteImport } from './routes/_authenticated/reservations.new'
+import { Route as AuthenticatedReservationsIdRouteImport } from './routes/_authenticated/reservations.$id'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
@@ -31,6 +39,16 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedRoomsRoute = AuthenticatedRoomsRouteImport.update({
+  id: '/rooms',
+  path: '/rooms',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedReservationsRoute =
   AuthenticatedReservationsRouteImport.update({
     id: '/reservations',
@@ -42,9 +60,35 @@ const AuthenticatedPlannerRoute = AuthenticatedPlannerRouteImport.update({
   path: '/planner',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPaymentsRoute = AuthenticatedPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedIstatRoute = AuthenticatedIstatRouteImport.update({
+  id: '/istat',
+  path: '/istat',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedHousekeepingRoute =
+  AuthenticatedHousekeepingRouteImport.update({
+    id: '/housekeeping',
+    path: '/housekeeping',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedGuestsRoute = AuthenticatedGuestsRouteImport.update({
+  id: '/guests',
+  path: '/guests',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAlloggiatiRoute = AuthenticatedAlloggiatiRouteImport.update({
+  id: '/alloggiati',
+  path: '/alloggiati',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedReservationsNewRoute =
@@ -53,21 +97,43 @@ const AuthenticatedReservationsNewRoute =
     path: '/new',
     getParentRoute: () => AuthenticatedReservationsRoute,
   } as any)
+const AuthenticatedReservationsIdRoute =
+  AuthenticatedReservationsIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedReservationsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/alloggiati': typeof AuthenticatedAlloggiatiRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/guests': typeof AuthenticatedGuestsRoute
+  '/housekeeping': typeof AuthenticatedHousekeepingRoute
+  '/istat': typeof AuthenticatedIstatRoute
+  '/payments': typeof AuthenticatedPaymentsRoute
   '/planner': typeof AuthenticatedPlannerRoute
   '/reservations': typeof AuthenticatedReservationsRouteWithChildren
+  '/rooms': typeof AuthenticatedRoomsRoute
+  '/settings': typeof AuthenticatedSettingsRoute
+  '/reservations/$id': typeof AuthenticatedReservationsIdRoute
   '/reservations/new': typeof AuthenticatedReservationsNewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/alloggiati': typeof AuthenticatedAlloggiatiRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/guests': typeof AuthenticatedGuestsRoute
+  '/housekeeping': typeof AuthenticatedHousekeepingRoute
+  '/istat': typeof AuthenticatedIstatRoute
+  '/payments': typeof AuthenticatedPaymentsRoute
   '/planner': typeof AuthenticatedPlannerRoute
   '/reservations': typeof AuthenticatedReservationsRouteWithChildren
+  '/rooms': typeof AuthenticatedRoomsRoute
+  '/settings': typeof AuthenticatedSettingsRoute
+  '/reservations/$id': typeof AuthenticatedReservationsIdRoute
   '/reservations/new': typeof AuthenticatedReservationsNewRoute
 }
 export interface FileRoutesById {
@@ -75,9 +141,17 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/_authenticated/alloggiati': typeof AuthenticatedAlloggiatiRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/guests': typeof AuthenticatedGuestsRoute
+  '/_authenticated/housekeeping': typeof AuthenticatedHousekeepingRoute
+  '/_authenticated/istat': typeof AuthenticatedIstatRoute
+  '/_authenticated/payments': typeof AuthenticatedPaymentsRoute
   '/_authenticated/planner': typeof AuthenticatedPlannerRoute
   '/_authenticated/reservations': typeof AuthenticatedReservationsRouteWithChildren
+  '/_authenticated/rooms': typeof AuthenticatedRoomsRoute
+  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/reservations/$id': typeof AuthenticatedReservationsIdRoute
   '/_authenticated/reservations/new': typeof AuthenticatedReservationsNewRoute
 }
 export interface FileRouteTypes {
@@ -85,26 +159,50 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/alloggiati'
     | '/dashboard'
+    | '/guests'
+    | '/housekeeping'
+    | '/istat'
+    | '/payments'
     | '/planner'
     | '/reservations'
+    | '/rooms'
+    | '/settings'
+    | '/reservations/$id'
     | '/reservations/new'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
+    | '/alloggiati'
     | '/dashboard'
+    | '/guests'
+    | '/housekeeping'
+    | '/istat'
+    | '/payments'
     | '/planner'
     | '/reservations'
+    | '/rooms'
+    | '/settings'
+    | '/reservations/$id'
     | '/reservations/new'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/_authenticated/alloggiati'
     | '/_authenticated/dashboard'
+    | '/_authenticated/guests'
+    | '/_authenticated/housekeeping'
+    | '/_authenticated/istat'
+    | '/_authenticated/payments'
     | '/_authenticated/planner'
     | '/_authenticated/reservations'
+    | '/_authenticated/rooms'
+    | '/_authenticated/settings'
+    | '/_authenticated/reservations/$id'
     | '/_authenticated/reservations/new'
   fileRoutesById: FileRoutesById
 }
@@ -137,6 +235,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/rooms': {
+      id: '/_authenticated/rooms'
+      path: '/rooms'
+      fullPath: '/rooms'
+      preLoaderRoute: typeof AuthenticatedRoomsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/reservations': {
       id: '/_authenticated/reservations'
       path: '/reservations'
@@ -151,11 +263,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlannerRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/payments': {
+      id: '/_authenticated/payments'
+      path: '/payments'
+      fullPath: '/payments'
+      preLoaderRoute: typeof AuthenticatedPaymentsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/istat': {
+      id: '/_authenticated/istat'
+      path: '/istat'
+      fullPath: '/istat'
+      preLoaderRoute: typeof AuthenticatedIstatRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/housekeeping': {
+      id: '/_authenticated/housekeeping'
+      path: '/housekeeping'
+      fullPath: '/housekeeping'
+      preLoaderRoute: typeof AuthenticatedHousekeepingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/guests': {
+      id: '/_authenticated/guests'
+      path: '/guests'
+      fullPath: '/guests'
+      preLoaderRoute: typeof AuthenticatedGuestsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/alloggiati': {
+      id: '/_authenticated/alloggiati'
+      path: '/alloggiati'
+      fullPath: '/alloggiati'
+      preLoaderRoute: typeof AuthenticatedAlloggiatiRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/reservations/new': {
@@ -165,15 +312,24 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReservationsNewRouteImport
       parentRoute: typeof AuthenticatedReservationsRoute
     }
+    '/_authenticated/reservations/$id': {
+      id: '/_authenticated/reservations/$id'
+      path: '/$id'
+      fullPath: '/reservations/$id'
+      preLoaderRoute: typeof AuthenticatedReservationsIdRouteImport
+      parentRoute: typeof AuthenticatedReservationsRoute
+    }
   }
 }
 
 interface AuthenticatedReservationsRouteChildren {
+  AuthenticatedReservationsIdRoute: typeof AuthenticatedReservationsIdRoute
   AuthenticatedReservationsNewRoute: typeof AuthenticatedReservationsNewRoute
 }
 
 const AuthenticatedReservationsRouteChildren: AuthenticatedReservationsRouteChildren =
   {
+    AuthenticatedReservationsIdRoute: AuthenticatedReservationsIdRoute,
     AuthenticatedReservationsNewRoute: AuthenticatedReservationsNewRoute,
   }
 
@@ -183,15 +339,29 @@ const AuthenticatedReservationsRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAlloggiatiRoute: typeof AuthenticatedAlloggiatiRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedGuestsRoute: typeof AuthenticatedGuestsRoute
+  AuthenticatedHousekeepingRoute: typeof AuthenticatedHousekeepingRoute
+  AuthenticatedIstatRoute: typeof AuthenticatedIstatRoute
+  AuthenticatedPaymentsRoute: typeof AuthenticatedPaymentsRoute
   AuthenticatedPlannerRoute: typeof AuthenticatedPlannerRoute
   AuthenticatedReservationsRoute: typeof AuthenticatedReservationsRouteWithChildren
+  AuthenticatedRoomsRoute: typeof AuthenticatedRoomsRoute
+  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAlloggiatiRoute: AuthenticatedAlloggiatiRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedGuestsRoute: AuthenticatedGuestsRoute,
+  AuthenticatedHousekeepingRoute: AuthenticatedHousekeepingRoute,
+  AuthenticatedIstatRoute: AuthenticatedIstatRoute,
+  AuthenticatedPaymentsRoute: AuthenticatedPaymentsRoute,
   AuthenticatedPlannerRoute: AuthenticatedPlannerRoute,
   AuthenticatedReservationsRoute: AuthenticatedReservationsRouteWithChildren,
+  AuthenticatedRoomsRoute: AuthenticatedRoomsRoute,
+  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

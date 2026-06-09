@@ -37,7 +37,7 @@ function GuestsPage() {
     if (!editing) return;
     try {
       const { id, ...rest } = editing;
-      const payload = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v === "" ? null : v]));
+      const payload: any = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v === "" ? null : v]));
       if (id) {
         const { error } = await supabase.from("guests").update(payload).eq("id", id);
         if (error) throw error;
