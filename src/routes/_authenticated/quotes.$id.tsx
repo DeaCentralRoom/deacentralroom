@@ -43,6 +43,7 @@ function QuoteDetail() {
   };
 
   const convert = async () => {
+    if (!q.room_id) return toast.error("Imposta un alloggio sul preventivo prima di convertirlo");
     if (!confirm("Convertire questo preventivo in prenotazione confermata?")) return;
     setBusy(true);
     const [first, ...rest] = q.guest_name.trim().split(" ");
