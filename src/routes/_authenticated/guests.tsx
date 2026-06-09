@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useState } from "react";
-import { Plus, Search, X } from "lucide-react";
+import { Plus, Search, X, Upload, FileImage } from "lucide-react";
 import { toast } from "sonner";
 import { fmtDateShort } from "@/lib/date-utils";
 
@@ -20,6 +20,7 @@ const empty = {
   birth_country: "IT", citizenship: "IT", document_type: "IDENT_CARD", document_number: "",
   document_issue_place: "", document_issue_country: "IT", residence_country: "IT",
   residence_city: "", residence_province: "", email: "", phone: "", notes: "",
+  document_front_url: "", document_back_url: "",
 };
 
 function GuestsPage() {
@@ -133,6 +134,10 @@ function GuestsPage() {
               <Fld label="Stato rilascio"><Input value={editing.document_issue_country ?? "IT"} onChange={(e) => setEditing({ ...editing, document_issue_country: e.target.value.toUpperCase() })} /></Fld>
               <Fld label="Email"><Input type="email" value={editing.email ?? ""} onChange={(e) => setEditing({ ...editing, email: e.target.value })} /></Fld>
               <Fld label="Telefono"><Input value={editing.phone ?? ""} onChange={(e) => setEditing({ ...editing, phone: e.target.value })} /></Fld>
+              <div className="md:col-span-2 grid gap-3 md:grid-cols-2 rounded-lg border border-dashed border-border p-3">
+                <DocUpload label="Documento fronte" url={editing.document_front_url} onChange={(u) => setEditing({ ...editing, document_front_url: u })} />
+                <DocUpload label="Documento retro" url={editing.document_back_url} onChange={(u) => setEditing({ ...editing, document_back_url: u })} />
+              </div>
               <div className="md:col-span-2 flex justify-end gap-2 pt-2">
                 <Button type="button" variant="outline" onClick={() => setEditing(null)}>Annulla</Button>
                 <Button type="submit">Salva</Button>
@@ -150,6 +155,55 @@ function Fld({ label, children, required }: { label: string; children: React.Rea
     <div className="space-y-1.5">
       <Label className="text-xs">{label}{required && " *"}</Label>
       {children}
+    </div>
+  );
+}
+
+function DocUpload({ label, url, onChange }: { label: string; url: string | null; onChange: (u: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [signed, setSigned] = useState<string | null>(null);
+
+  const sign = async (path: string) => {
+    const { data } = await supabase.storage.from("guest-documents").createSignedUrl(path, 300);
+    setSigned(data?.signedUrl ?? null);
+  };
+
+  const upload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBusy(true);
+    try {
+      const path = `${crypto.randomUUID()}-${file.name.replace(/[^\w.-]/g, "_")}`;
+      const { error } = await supabase.storage.from("guest-documents").upload(path, file, { upsert: true });
+      if (error) throw error;
+      onChange(path);
+      await sign(path);
+      toast.success("Caricato");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Errore upload");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <Label className="text-xs">{label}</Label>
+      {url ? (
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => sign(url)} className="flex flex-1 items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted">
+            <FileImage className="h-3.5 w-3.5" /> Visualizza
+          </button>
+          {signed && <a href={signed} target="_blank" rel="noreferrer" className="text-xs text-primary underline">Apri</a>}
+          <button type="button" onClick={() => onChange("")} className="text-xs text-destructive">Rimuovi</button>
+        </div>
+      ) : (
+        <label className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-input bg-background px-3 py-2 text-xs text-muted-foreground hover:bg-muted">
+          <Upload className="h-3.5 w-3.5" />
+          {busy ? "Caricamento…" : "Carica immagine"}
+          <input type="file" accept="image/*,application/pdf" className="hidden" onChange={upload} disabled={busy} />
+        </label>
+      )}
     </div>
   );
 }
