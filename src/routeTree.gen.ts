@@ -16,6 +16,7 @@ import { Route as AuthenticatedStatisticsRouteImport } from './routes/_authentic
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedRoomsRouteImport } from './routes/_authenticated/rooms'
 import { Route as AuthenticatedReservationsRouteImport } from './routes/_authenticated/reservations'
+import { Route as AuthenticatedQuotesRouteImport } from './routes/_authenticated/quotes'
 import { Route as AuthenticatedPlannerRouteImport } from './routes/_authenticated/planner'
 import { Route as AuthenticatedPaymentsRouteImport } from './routes/_authenticated/payments'
 import { Route as AuthenticatedIstatRouteImport } from './routes/_authenticated/istat'
@@ -63,6 +64,11 @@ const AuthenticatedReservationsRoute =
     path: '/reservations',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedQuotesRoute = AuthenticatedQuotesRouteImport.update({
+  id: '/quotes',
+  path: '/quotes',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedPlannerRoute = AuthenticatedPlannerRouteImport.update({
   id: '/planner',
   path: '/planner',
@@ -133,6 +139,7 @@ export interface FileRoutesByFullPath {
   '/istat': typeof AuthenticatedIstatRoute
   '/payments': typeof AuthenticatedPaymentsRoute
   '/planner': typeof AuthenticatedPlannerRoute
+  '/quotes': typeof AuthenticatedQuotesRoute
   '/reservations': typeof AuthenticatedReservationsRouteWithChildren
   '/rooms': typeof AuthenticatedRoomsRoute
   '/settings': typeof AuthenticatedSettingsRoute
@@ -152,6 +159,7 @@ export interface FileRoutesByTo {
   '/istat': typeof AuthenticatedIstatRoute
   '/payments': typeof AuthenticatedPaymentsRoute
   '/planner': typeof AuthenticatedPlannerRoute
+  '/quotes': typeof AuthenticatedQuotesRoute
   '/reservations': typeof AuthenticatedReservationsRouteWithChildren
   '/rooms': typeof AuthenticatedRoomsRoute
   '/settings': typeof AuthenticatedSettingsRoute
@@ -173,6 +181,7 @@ export interface FileRoutesById {
   '/_authenticated/istat': typeof AuthenticatedIstatRoute
   '/_authenticated/payments': typeof AuthenticatedPaymentsRoute
   '/_authenticated/planner': typeof AuthenticatedPlannerRoute
+  '/_authenticated/quotes': typeof AuthenticatedQuotesRoute
   '/_authenticated/reservations': typeof AuthenticatedReservationsRouteWithChildren
   '/_authenticated/rooms': typeof AuthenticatedRoomsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
@@ -194,6 +203,7 @@ export interface FileRouteTypes {
     | '/istat'
     | '/payments'
     | '/planner'
+    | '/quotes'
     | '/reservations'
     | '/rooms'
     | '/settings'
@@ -213,6 +223,7 @@ export interface FileRouteTypes {
     | '/istat'
     | '/payments'
     | '/planner'
+    | '/quotes'
     | '/reservations'
     | '/rooms'
     | '/settings'
@@ -233,6 +244,7 @@ export interface FileRouteTypes {
     | '/_authenticated/istat'
     | '/_authenticated/payments'
     | '/_authenticated/planner'
+    | '/_authenticated/quotes'
     | '/_authenticated/reservations'
     | '/_authenticated/rooms'
     | '/_authenticated/settings'
@@ -298,6 +310,13 @@ declare module '@tanstack/react-router' {
       path: '/reservations'
       fullPath: '/reservations'
       preLoaderRoute: typeof AuthenticatedReservationsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/quotes': {
+      id: '/_authenticated/quotes'
+      path: '/quotes'
+      fullPath: '/quotes'
+      preLoaderRoute: typeof AuthenticatedQuotesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/planner': {
@@ -405,6 +424,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedIstatRoute: typeof AuthenticatedIstatRoute
   AuthenticatedPaymentsRoute: typeof AuthenticatedPaymentsRoute
   AuthenticatedPlannerRoute: typeof AuthenticatedPlannerRoute
+  AuthenticatedQuotesRoute: typeof AuthenticatedQuotesRoute
   AuthenticatedReservationsRoute: typeof AuthenticatedReservationsRouteWithChildren
   AuthenticatedRoomsRoute: typeof AuthenticatedRoomsRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
@@ -420,6 +440,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedIstatRoute: AuthenticatedIstatRoute,
   AuthenticatedPaymentsRoute: AuthenticatedPaymentsRoute,
   AuthenticatedPlannerRoute: AuthenticatedPlannerRoute,
+  AuthenticatedQuotesRoute: AuthenticatedQuotesRoute,
   AuthenticatedReservationsRoute: AuthenticatedReservationsRouteWithChildren,
   AuthenticatedRoomsRoute: AuthenticatedRoomsRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
@@ -438,3 +459,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
