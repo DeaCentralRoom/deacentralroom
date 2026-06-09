@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { toast } from "sonner";
 import { fmtMoney } from "@/lib/date-utils";
-import { Plus, X } from "lucide-react";
+import { Plus, X, Link2, Copy } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/rooms")({
   loader: ({ context }) => context.queryClient.ensureQueryData(roomsQuery),
@@ -56,6 +56,20 @@ function RoomsPage() {
               <div className="text-lg font-bold">{fmtMoney(r.base_price)}<span className="text-xs font-normal text-muted-foreground">/notte</span></div>
             </div>
             <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => setEditing(r)}>Modifica</Button>
+            {r.ical_export_token && (
+              <button
+                type="button"
+                onClick={() => {
+                  const url = `${window.location.origin}/api/public/ical/${r.ical_export_token}`;
+                  navigator.clipboard.writeText(url);
+                  toast.success("Link iCal copiato");
+                }}
+                className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-border px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted"
+              >
+                <Link2 className="h-3 w-3" /> Copia link iCal (Booking/Airbnb)
+                <Copy className="h-3 w-3" />
+              </button>
+            )}
           </div>
         ))}
       </div>
