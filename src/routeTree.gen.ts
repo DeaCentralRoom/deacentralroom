@@ -16,15 +16,19 @@ import { Route as AuthenticatedStatisticsRouteImport } from './routes/_authentic
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedRoomsRouteImport } from './routes/_authenticated/rooms'
 import { Route as AuthenticatedReservationsRouteImport } from './routes/_authenticated/reservations'
+import { Route as AuthenticatedQuotesRouteImport } from './routes/_authenticated/quotes'
 import { Route as AuthenticatedPlannerRouteImport } from './routes/_authenticated/planner'
 import { Route as AuthenticatedPaymentsRouteImport } from './routes/_authenticated/payments'
 import { Route as AuthenticatedIstatRouteImport } from './routes/_authenticated/istat'
+import { Route as AuthenticatedIcalRouteImport } from './routes/_authenticated/ical'
 import { Route as AuthenticatedHousekeepingRouteImport } from './routes/_authenticated/housekeeping'
 import { Route as AuthenticatedGuestsRouteImport } from './routes/_authenticated/guests'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedAlloggiatiRouteImport } from './routes/_authenticated/alloggiati'
 import { Route as AuthenticatedReservationsNewRouteImport } from './routes/_authenticated/reservations.new'
 import { Route as AuthenticatedReservationsIdRouteImport } from './routes/_authenticated/reservations.$id'
+import { Route as AuthenticatedQuotesNewRouteImport } from './routes/_authenticated/quotes.new'
+import { Route as AuthenticatedQuotesIdRouteImport } from './routes/_authenticated/quotes.$id'
 import { Route as ApiPublicIcalTokenRouteImport } from './routes/api/public/ical.$token'
 
 const AuthRoute = AuthRouteImport.update({
@@ -62,6 +66,11 @@ const AuthenticatedReservationsRoute =
     path: '/reservations',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedQuotesRoute = AuthenticatedQuotesRouteImport.update({
+  id: '/quotes',
+  path: '/quotes',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedPlannerRoute = AuthenticatedPlannerRouteImport.update({
   id: '/planner',
   path: '/planner',
@@ -75,6 +84,11 @@ const AuthenticatedPaymentsRoute = AuthenticatedPaymentsRouteImport.update({
 const AuthenticatedIstatRoute = AuthenticatedIstatRouteImport.update({
   id: '/istat',
   path: '/istat',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedIcalRoute = AuthenticatedIcalRouteImport.update({
+  id: '/ical',
+  path: '/ical',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedHousekeepingRoute =
@@ -110,6 +124,16 @@ const AuthenticatedReservationsIdRoute =
     path: '/$id',
     getParentRoute: () => AuthenticatedReservationsRoute,
   } as any)
+const AuthenticatedQuotesNewRoute = AuthenticatedQuotesNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AuthenticatedQuotesRoute,
+} as any)
+const AuthenticatedQuotesIdRoute = AuthenticatedQuotesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AuthenticatedQuotesRoute,
+} as any)
 const ApiPublicIcalTokenRoute = ApiPublicIcalTokenRouteImport.update({
   id: '/api/public/ical/$token',
   path: '/api/public/ical/$token',
@@ -123,13 +147,17 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/guests': typeof AuthenticatedGuestsRoute
   '/housekeeping': typeof AuthenticatedHousekeepingRoute
+  '/ical': typeof AuthenticatedIcalRoute
   '/istat': typeof AuthenticatedIstatRoute
   '/payments': typeof AuthenticatedPaymentsRoute
   '/planner': typeof AuthenticatedPlannerRoute
+  '/quotes': typeof AuthenticatedQuotesRouteWithChildren
   '/reservations': typeof AuthenticatedReservationsRouteWithChildren
   '/rooms': typeof AuthenticatedRoomsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/statistics': typeof AuthenticatedStatisticsRoute
+  '/quotes/$id': typeof AuthenticatedQuotesIdRoute
+  '/quotes/new': typeof AuthenticatedQuotesNewRoute
   '/reservations/$id': typeof AuthenticatedReservationsIdRoute
   '/reservations/new': typeof AuthenticatedReservationsNewRoute
   '/api/public/ical/$token': typeof ApiPublicIcalTokenRoute
@@ -141,13 +169,17 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/guests': typeof AuthenticatedGuestsRoute
   '/housekeeping': typeof AuthenticatedHousekeepingRoute
+  '/ical': typeof AuthenticatedIcalRoute
   '/istat': typeof AuthenticatedIstatRoute
   '/payments': typeof AuthenticatedPaymentsRoute
   '/planner': typeof AuthenticatedPlannerRoute
+  '/quotes': typeof AuthenticatedQuotesRouteWithChildren
   '/reservations': typeof AuthenticatedReservationsRouteWithChildren
   '/rooms': typeof AuthenticatedRoomsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/statistics': typeof AuthenticatedStatisticsRoute
+  '/quotes/$id': typeof AuthenticatedQuotesIdRoute
+  '/quotes/new': typeof AuthenticatedQuotesNewRoute
   '/reservations/$id': typeof AuthenticatedReservationsIdRoute
   '/reservations/new': typeof AuthenticatedReservationsNewRoute
   '/api/public/ical/$token': typeof ApiPublicIcalTokenRoute
@@ -161,13 +193,17 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/guests': typeof AuthenticatedGuestsRoute
   '/_authenticated/housekeeping': typeof AuthenticatedHousekeepingRoute
+  '/_authenticated/ical': typeof AuthenticatedIcalRoute
   '/_authenticated/istat': typeof AuthenticatedIstatRoute
   '/_authenticated/payments': typeof AuthenticatedPaymentsRoute
   '/_authenticated/planner': typeof AuthenticatedPlannerRoute
+  '/_authenticated/quotes': typeof AuthenticatedQuotesRouteWithChildren
   '/_authenticated/reservations': typeof AuthenticatedReservationsRouteWithChildren
   '/_authenticated/rooms': typeof AuthenticatedRoomsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/statistics': typeof AuthenticatedStatisticsRoute
+  '/_authenticated/quotes/$id': typeof AuthenticatedQuotesIdRoute
+  '/_authenticated/quotes/new': typeof AuthenticatedQuotesNewRoute
   '/_authenticated/reservations/$id': typeof AuthenticatedReservationsIdRoute
   '/_authenticated/reservations/new': typeof AuthenticatedReservationsNewRoute
   '/api/public/ical/$token': typeof ApiPublicIcalTokenRoute
@@ -181,13 +217,17 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/guests'
     | '/housekeeping'
+    | '/ical'
     | '/istat'
     | '/payments'
     | '/planner'
+    | '/quotes'
     | '/reservations'
     | '/rooms'
     | '/settings'
     | '/statistics'
+    | '/quotes/$id'
+    | '/quotes/new'
     | '/reservations/$id'
     | '/reservations/new'
     | '/api/public/ical/$token'
@@ -199,13 +239,17 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/guests'
     | '/housekeeping'
+    | '/ical'
     | '/istat'
     | '/payments'
     | '/planner'
+    | '/quotes'
     | '/reservations'
     | '/rooms'
     | '/settings'
     | '/statistics'
+    | '/quotes/$id'
+    | '/quotes/new'
     | '/reservations/$id'
     | '/reservations/new'
     | '/api/public/ical/$token'
@@ -218,13 +262,17 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/guests'
     | '/_authenticated/housekeeping'
+    | '/_authenticated/ical'
     | '/_authenticated/istat'
     | '/_authenticated/payments'
     | '/_authenticated/planner'
+    | '/_authenticated/quotes'
     | '/_authenticated/reservations'
     | '/_authenticated/rooms'
     | '/_authenticated/settings'
     | '/_authenticated/statistics'
+    | '/_authenticated/quotes/$id'
+    | '/_authenticated/quotes/new'
     | '/_authenticated/reservations/$id'
     | '/_authenticated/reservations/new'
     | '/api/public/ical/$token'
@@ -288,6 +336,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReservationsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/quotes': {
+      id: '/_authenticated/quotes'
+      path: '/quotes'
+      fullPath: '/quotes'
+      preLoaderRoute: typeof AuthenticatedQuotesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/planner': {
       id: '/_authenticated/planner'
       path: '/planner'
@@ -307,6 +362,13 @@ declare module '@tanstack/react-router' {
       path: '/istat'
       fullPath: '/istat'
       preLoaderRoute: typeof AuthenticatedIstatRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ical': {
+      id: '/_authenticated/ical'
+      path: '/ical'
+      fullPath: '/ical'
+      preLoaderRoute: typeof AuthenticatedIcalRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/housekeeping': {
@@ -351,6 +413,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReservationsIdRouteImport
       parentRoute: typeof AuthenticatedReservationsRoute
     }
+    '/_authenticated/quotes/new': {
+      id: '/_authenticated/quotes/new'
+      path: '/new'
+      fullPath: '/quotes/new'
+      preLoaderRoute: typeof AuthenticatedQuotesNewRouteImport
+      parentRoute: typeof AuthenticatedQuotesRoute
+    }
+    '/_authenticated/quotes/$id': {
+      id: '/_authenticated/quotes/$id'
+      path: '/$id'
+      fullPath: '/quotes/$id'
+      preLoaderRoute: typeof AuthenticatedQuotesIdRouteImport
+      parentRoute: typeof AuthenticatedQuotesRoute
+    }
     '/api/public/ical/$token': {
       id: '/api/public/ical/$token'
       path: '/api/public/ical/$token'
@@ -360,6 +436,19 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface AuthenticatedQuotesRouteChildren {
+  AuthenticatedQuotesIdRoute: typeof AuthenticatedQuotesIdRoute
+  AuthenticatedQuotesNewRoute: typeof AuthenticatedQuotesNewRoute
+}
+
+const AuthenticatedQuotesRouteChildren: AuthenticatedQuotesRouteChildren = {
+  AuthenticatedQuotesIdRoute: AuthenticatedQuotesIdRoute,
+  AuthenticatedQuotesNewRoute: AuthenticatedQuotesNewRoute,
+}
+
+const AuthenticatedQuotesRouteWithChildren =
+  AuthenticatedQuotesRoute._addFileChildren(AuthenticatedQuotesRouteChildren)
 
 interface AuthenticatedReservationsRouteChildren {
   AuthenticatedReservationsIdRoute: typeof AuthenticatedReservationsIdRoute
@@ -382,9 +471,11 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedGuestsRoute: typeof AuthenticatedGuestsRoute
   AuthenticatedHousekeepingRoute: typeof AuthenticatedHousekeepingRoute
+  AuthenticatedIcalRoute: typeof AuthenticatedIcalRoute
   AuthenticatedIstatRoute: typeof AuthenticatedIstatRoute
   AuthenticatedPaymentsRoute: typeof AuthenticatedPaymentsRoute
   AuthenticatedPlannerRoute: typeof AuthenticatedPlannerRoute
+  AuthenticatedQuotesRoute: typeof AuthenticatedQuotesRouteWithChildren
   AuthenticatedReservationsRoute: typeof AuthenticatedReservationsRouteWithChildren
   AuthenticatedRoomsRoute: typeof AuthenticatedRoomsRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
@@ -396,9 +487,11 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedGuestsRoute: AuthenticatedGuestsRoute,
   AuthenticatedHousekeepingRoute: AuthenticatedHousekeepingRoute,
+  AuthenticatedIcalRoute: AuthenticatedIcalRoute,
   AuthenticatedIstatRoute: AuthenticatedIstatRoute,
   AuthenticatedPaymentsRoute: AuthenticatedPaymentsRoute,
   AuthenticatedPlannerRoute: AuthenticatedPlannerRoute,
+  AuthenticatedQuotesRoute: AuthenticatedQuotesRouteWithChildren,
   AuthenticatedReservationsRoute: AuthenticatedReservationsRouteWithChildren,
   AuthenticatedRoomsRoute: AuthenticatedRoomsRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,

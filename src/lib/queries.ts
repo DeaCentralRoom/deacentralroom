@@ -89,3 +89,52 @@ export const alloggiatiExportsQuery = queryOptions({
     return data ?? [];
   },
 });
+
+export const icalFeedsQuery = queryOptions({
+  queryKey: ["ical_feeds"],
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("ical_feeds")
+      .select("*, room:rooms(name)")
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return data ?? [];
+  },
+});
+
+export const icalBlocksQuery = queryOptions({
+  queryKey: ["ical_blocks"],
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("ical_blocks")
+      .select("*, feed:ical_feeds(provider)")
+      .order("check_in", { ascending: true });
+    if (error) throw error;
+    return data ?? [];
+  },
+});
+
+export const icalSyncLogQuery = queryOptions({
+  queryKey: ["ical_sync_log"],
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("ical_sync_log")
+      .select("*, feed:ical_feeds(provider, room:rooms(name))")
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    return data ?? [];
+  },
+});
+
+export const quotesQuery = queryOptions({
+  queryKey: ["quotes"],
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("quotes")
+      .select("*, room:rooms(name)")
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return data ?? [];
+  },
+});
