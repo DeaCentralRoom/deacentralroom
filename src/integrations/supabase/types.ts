@@ -197,6 +197,160 @@ export type Database = {
           },
         ]
       }
+      ical_blocks: {
+        Row: {
+          check_in: string
+          check_out: string
+          created_at: string
+          description: string | null
+          external_uid: string
+          feed_id: string
+          id: string
+          last_seen_at: string
+          raw: string | null
+          room_id: string
+          summary: string | null
+          updated_at: string
+        }
+        Insert: {
+          check_in: string
+          check_out: string
+          created_at?: string
+          description?: string | null
+          external_uid: string
+          feed_id: string
+          id?: string
+          last_seen_at?: string
+          raw?: string | null
+          room_id: string
+          summary?: string | null
+          updated_at?: string
+        }
+        Update: {
+          check_in?: string
+          check_out?: string
+          created_at?: string
+          description?: string | null
+          external_uid?: string
+          feed_id?: string
+          id?: string
+          last_seen_at?: string
+          raw?: string | null
+          room_id?: string
+          summary?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ical_blocks_feed_id_fkey"
+            columns: ["feed_id"]
+            isOneToOne: false
+            referencedRelation: "ical_feeds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ical_blocks_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ical_feeds: {
+        Row: {
+          active: boolean
+          created_at: string
+          events_count: number
+          id: string
+          last_error: string | null
+          last_status: string | null
+          last_sync_at: string | null
+          provider: string
+          room_id: string
+          updated_at: string
+          url: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          events_count?: number
+          id?: string
+          last_error?: string | null
+          last_status?: string | null
+          last_sync_at?: string | null
+          provider: string
+          room_id: string
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          events_count?: number
+          id?: string
+          last_error?: string | null
+          last_status?: string | null
+          last_sync_at?: string | null
+          provider?: string
+          room_id?: string
+          updated_at?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ical_feeds_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ical_sync_log: {
+        Row: {
+          conflicts_detected: number | null
+          created_at: string
+          events_added: number | null
+          events_removed: number | null
+          events_updated: number | null
+          feed_id: string | null
+          id: string
+          message: string | null
+          status: string
+        }
+        Insert: {
+          conflicts_detected?: number | null
+          created_at?: string
+          events_added?: number | null
+          events_removed?: number | null
+          events_updated?: number | null
+          feed_id?: string | null
+          id?: string
+          message?: string | null
+          status: string
+        }
+        Update: {
+          conflicts_detected?: number | null
+          created_at?: string
+          events_added?: number | null
+          events_removed?: number | null
+          events_updated?: number | null
+          feed_id?: string | null
+          id?: string
+          message?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ical_sync_log_feed_id_fkey"
+            columns: ["feed_id"]
+            isOneToOne: false
+            referencedRelation: "ical_feeds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payments: {
         Row: {
           amount: number
@@ -324,6 +478,99 @@ export type Database = {
           vat_number?: string | null
         }
         Relationships: []
+      }
+      quotes: {
+        Row: {
+          adults: number
+          check_in: string
+          check_out: string
+          children: number
+          code: string
+          converted_reservation_id: string | null
+          created_at: string
+          created_by: string | null
+          discount: number
+          guest_email: string | null
+          guest_name: string
+          guest_phone: string | null
+          id: string
+          nights: number
+          notes: string | null
+          rate_per_night: number
+          room_id: string | null
+          sent_at: string | null
+          status: string
+          total_amount: number
+          tourist_tax: number
+          updated_at: string
+          valid_until: string | null
+        }
+        Insert: {
+          adults?: number
+          check_in: string
+          check_out: string
+          children?: number
+          code: string
+          converted_reservation_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          discount?: number
+          guest_email?: string | null
+          guest_name: string
+          guest_phone?: string | null
+          id?: string
+          nights?: number
+          notes?: string | null
+          rate_per_night?: number
+          room_id?: string | null
+          sent_at?: string | null
+          status?: string
+          total_amount?: number
+          tourist_tax?: number
+          updated_at?: string
+          valid_until?: string | null
+        }
+        Update: {
+          adults?: number
+          check_in?: string
+          check_out?: string
+          children?: number
+          code?: string
+          converted_reservation_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          discount?: number
+          guest_email?: string | null
+          guest_name?: string
+          guest_phone?: string | null
+          id?: string
+          nights?: number
+          notes?: string | null
+          rate_per_night?: number
+          room_id?: string | null
+          sent_at?: string | null
+          status?: string
+          total_amount?: number
+          tourist_tax?: number
+          updated_at?: string
+          valid_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotes_converted_reservation_id_fkey"
+            columns: ["converted_reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       rate_plans: {
         Row: {
