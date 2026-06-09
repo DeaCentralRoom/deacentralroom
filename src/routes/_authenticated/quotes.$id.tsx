@@ -66,7 +66,7 @@ function QuoteDetail() {
       channel: "direct",
       total_amount: q.total_amount,
       tourist_tax: q.tourist_tax,
-      notes: q.notes,
+      notes: q.notes ?? undefined,
     }).select().single();
     if (rErr) { setBusy(false); return toast.error(rErr.message); }
 
