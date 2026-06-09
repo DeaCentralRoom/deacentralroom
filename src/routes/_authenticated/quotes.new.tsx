@@ -44,7 +44,7 @@ function NewQuote() {
     if (!tax) return 0;
     const maxN = tax.max_nights ?? 7;
     const billable = Math.min(nights, maxN);
-    return Number(tax.amount_per_person_per_night ?? 0) * f.adults * billable;
+    return Number((tax as any).amount_per_person ?? 0) * f.adults * billable;
   }, [tax, nights, f.adults]);
   const total = Math.max(0, subtotal + taxAmount - Number(f.discount));
 
