@@ -2,7 +2,7 @@ import { Link, Outlet, useRouter, useRouterState } from "@tanstack/react-router"
 import { useEffect, useState, type ReactNode } from "react";
 import {
   LayoutDashboard, CalendarDays, BookOpen, Users, BedDouble, Sparkles, CreditCard,
-  FileText, Receipt, Settings, LogOut, Menu, X, Building2,
+  FileText, Receipt, Settings, LogOut, Menu, X, Building2, BarChart3,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,7 @@ const nav = [
   { to: "/rooms", label: "Alloggi", icon: BedDouble },
   { to: "/housekeeping", label: "Pulizie", icon: Sparkles },
   { to: "/payments", label: "Pagamenti", icon: CreditCard },
+  { to: "/statistics", label: "Statistiche", icon: BarChart3 },
   { to: "/alloggiati", label: "Alloggiati Web", icon: FileText },
   { to: "/istat", label: "ISTAT & Tassa", icon: Receipt },
   { to: "/settings", label: "Impostazioni", icon: Settings },

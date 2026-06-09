@@ -70,6 +70,8 @@ export type Database = {
           birth_province: string | null
           citizenship: string | null
           created_at: string
+          document_back_url: string | null
+          document_front_url: string | null
           document_issue_country: string | null
           document_issue_place: string | null
           document_number: string | null
@@ -93,6 +95,8 @@ export type Database = {
           birth_province?: string | null
           citizenship?: string | null
           created_at?: string
+          document_back_url?: string | null
+          document_front_url?: string | null
           document_issue_country?: string | null
           document_issue_place?: string | null
           document_number?: string | null
@@ -116,6 +120,8 @@ export type Database = {
           birth_province?: string | null
           citizenship?: string | null
           created_at?: string
+          document_back_url?: string | null
+          document_front_url?: string | null
           document_issue_country?: string | null
           document_issue_place?: string | null
           document_number?: string | null
@@ -499,6 +505,7 @@ export type Database = {
           color: string | null
           created_at: string
           description: string | null
+          ical_export_token: string | null
           id: string
           max_occupancy: number
           name: string
@@ -511,6 +518,7 @@ export type Database = {
           color?: string | null
           created_at?: string
           description?: string | null
+          ical_export_token?: string | null
           id?: string
           max_occupancy?: number
           name: string
@@ -523,6 +531,7 @@ export type Database = {
           color?: string | null
           created_at?: string
           description?: string | null
+          ical_export_token?: string | null
           id?: string
           max_occupancy?: number
           name?: string
