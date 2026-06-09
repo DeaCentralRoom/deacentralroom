@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { reservationsQuery, roomsQuery } from "@/lib/queries";
+import { reservationsQuery, roomsQuery, icalBlocksQuery } from "@/lib/queries";
 import { fmtDate, toISODate, addDays } from "@/lib/date-utils";
 import { useState, useMemo } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
@@ -10,6 +10,7 @@ export const Route = createFileRoute("/_authenticated/planner")({
   loader: ({ context }) => {
     void context.queryClient.ensureQueryData(reservationsQuery);
     void context.queryClient.ensureQueryData(roomsQuery);
+    void context.queryClient.ensureQueryData(icalBlocksQuery);
   },
   component: Planner,
 });
@@ -19,6 +20,7 @@ const DAYS = 30;
 function Planner() {
   const { data: rooms } = useSuspenseQuery(roomsQuery);
   const { data: reservations } = useSuspenseQuery(reservationsQuery);
+  const { data: blocks } = useSuspenseQuery(icalBlocksQuery);
   const [start, setStart] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() - 2);
@@ -132,6 +134,31 @@ function Planner() {
                       </Link>
                     );
                   })}
+                {/* External iCal blocks */}
+                {blocks
+                  .filter((b) => b.room_id === room.id)
+                  .map((b) => {
+                    const ci = new Date(b.check_in);
+                    const co = new Date(b.check_out);
+                    if (co < dates[0] || ci > dates[dates.length - 1]) return null;
+                    const startIdx = dates.findIndex((d) => toISODate(d) === b.check_in);
+                    const endIdx = dates.findIndex((d) => toISODate(d) === b.check_out);
+                    const s = Math.max(0, startIdx === -1 ? 0 : startIdx);
+                    const e = endIdx === -1 ? dates.length : endIdx;
+                    const width = (e - s) * 56 - 4;
+                    const left = s * 56 + 2;
+                    const provider = (b as any).feed?.provider ?? "Esterno";
+                    return (
+                      <div
+                        key={b.id}
+                        title={`${provider}: ${b.summary ?? ""}`}
+                        className="absolute top-2 z-[5] flex h-12 items-center overflow-hidden rounded-md bg-[repeating-linear-gradient(45deg,#94a3b8,#94a3b8_6px,#cbd5e1_6px,#cbd5e1_12px)] px-2 text-[10px] font-medium text-white shadow-md ring-1 ring-black/10"
+                        style={{ left: `${left}px`, width: `${width}px` }}
+                      >
+                        <span className="truncate">🔒 {provider}</span>
+                      </div>
+                    );
+                  })}
               </div>
             </div>
           ))}
@@ -143,6 +170,7 @@ function Planner() {
         <Legend color="bg-success/85" label="Check-in" />
         <Legend color="bg-warning/85" label="In attesa" />
         <Legend color="bg-muted-foreground/60" label="Check-out" />
+        <Legend color="bg-slate-400" label="Bloccato (Booking/Airbnb)" />
       </div>
     </div>
   );
