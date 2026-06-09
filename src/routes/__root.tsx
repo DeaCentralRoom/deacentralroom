@@ -81,10 +81,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "Gestionale completo per B&B DEA Central Room: prenotazioni, ospiti, Alloggiati Web, ISTAT, pagamenti." },
       { name: "author", content: "DEA Central Room" },
       { property: "og:title", content: "DEA Central Room — Gestionale" },
-      { property: "og:description", content: "Gestionale completo per il tuo B&B." },
+      { property: "og:description", content: "Gestionale completo per B&B DEA Central Room: prenotazioni, ospiti, Alloggiati Web, ISTAT, pagamenti." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "DEA Central Room — Gestionale" },
+      { name: "twitter:description", content: "Gestionale completo per B&B DEA Central Room: prenotazioni, ospiti, Alloggiati Web, ISTAT, pagamenti." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/086885d4-2346-402e-ab1c-346021c683a4/id-preview-b28b2d70--94062717-5284-48f4-8474-1d5fb362db51.lovable.app-1781012461616.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/086885d4-2346-402e-ab1c-346021c683a4/id-preview-b28b2d70--94062717-5284-48f4-8474-1d5fb362db51.lovable.app-1781012461616.png" },
     ],
     links: [
       {
