@@ -7,7 +7,10 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { useState } from "react";
 import { fmtMoney, fmtDateShort, nightsBetween } from "@/lib/date-utils";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { ArrowLeft, Trash2, Printer, Mail } from "lucide-react";
+import { openReceipt } from "@/lib/receipt";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { propertyQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/reservations/$id")({
   component: ReservationDetail,
@@ -18,6 +21,7 @@ function ReservationDetail() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
+  const { data: property } = useSuspenseQuery(propertyQuery);
 
   const { data: r, isLoading } = useQuery({
     queryKey: ["reservation", id],
@@ -97,6 +101,24 @@ function ReservationDetail() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setEditing(true)}>Modifica</Button>
+          <Button variant="outline" onClick={() => openReceipt(r, payments, property)}><Printer className="h-4 w-4" /></Button>
+          {r.primary_guest?.email && r.primary_guest && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                const g = r.primary_guest!;
+                const subj = encodeURIComponent(`Conferma prenotazione ${r.code} — DEA Central Room`);
+                const body = encodeURIComponent(
+                  `Gentile ${g.first_name},\n\nLa confermiamo la sua prenotazione presso DEA Central Room.\n\n` +
+                    `Codice: ${r.code}\nCheck-in: ${fmtDateShort(r.check_in)} (dalle 14:00)\nCheck-out: ${fmtDateShort(r.check_out)} (entro le 10:00)\n` +
+                    `Notti: ${nightsBetween(r.check_in, r.check_out)}\nOspiti: ${r.adults} adulti${r.children ? ` + ${r.children} bambini` : ""}\n` +
+                    `Totale: ${fmtMoney(Number(r.total_amount) + Number(r.tourist_tax))}\n\n` +
+                    `Indirizzo: Via Antonio Luise 18, 80059 Torre del Greco (NA)\n\nA presto!\nDEA Central Room`,
+                );
+                window.location.href = `mailto:${g.email}?subject=${subj}&body=${body}`;
+              }}
+            ><Mail className="h-4 w-4" /></Button>
+          )}
           <Button variant="outline" onClick={deleteReservation}><Trash2 className="h-4 w-4" /></Button>
         </div>
       </div>
