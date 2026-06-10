@@ -1,14 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { reservationsQuery, paymentsQuery } from "@/lib/queries";
+import { reservationsQuery, paymentsQuery, icalBlocksQuery, roomsQuery } from "@/lib/queries";
 import { fmtMoney, fmtDateShort, nightsBetween } from "@/lib/date-utils";
 import { CalendarCheck, CalendarX, BedDouble, Euro, TrendingUp, Users } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import { MonthCalendar } from "@/components/MonthCalendar";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   loader: ({ context }) => {
     void context.queryClient.ensureQueryData(reservationsQuery);
     void context.queryClient.ensureQueryData(paymentsQuery);
+    void context.queryClient.ensureQueryData(icalBlocksQuery);
+    void context.queryClient.ensureQueryData(roomsQuery);
   },
   component: Dashboard,
 });
@@ -16,6 +19,8 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 function Dashboard() {
   const { data: reservations } = useSuspenseQuery(reservationsQuery);
   const { data: payments } = useSuspenseQuery(paymentsQuery);
+  const { data: blocks } = useSuspenseQuery(icalBlocksQuery);
+  const { data: rooms } = useSuspenseQuery(roomsQuery);
 
   const today = new Date().toISOString().slice(0, 10);
   const monthStart = today.slice(0, 7) + "-01";
@@ -39,6 +44,12 @@ function Dashboard() {
     { label: "Incassi del mese", value: fmtMoney(monthRevenue), icon: Euro, tone: "bg-accent text-accent-foreground" },
   ];
 
+  const stays = [
+    ...reservations.filter((r) => r.status !== "cancelled").map((r) => ({ check_in: r.check_in, check_out: r.check_out })),
+    ...blocks.map((b: any) => ({ check_in: b.check_in, check_out: b.check_out })),
+  ];
+  const singleRoomId = rooms.length === 1 ? rooms[0].id : undefined;
+
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -54,6 +65,8 @@ function Dashboard() {
           </div>
         ))}
       </div>
+
+      <MonthCalendar stays={stays} roomId={singleRoomId} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Section title="Check-in di oggi" icon={CalendarCheck} empty="Nessun arrivo oggi">
