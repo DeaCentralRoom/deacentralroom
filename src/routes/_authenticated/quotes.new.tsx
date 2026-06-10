@@ -9,8 +9,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { nightsBetween, fmtMoney, addDays, toISODate } from "@/lib/date-utils";
+import { z } from "zod";
+
+const search = z.object({
+  check_in: z.string().optional(),
+  check_out: z.string().optional(),
+  room: z.string().optional(),
+});
 
 export const Route = createFileRoute("/_authenticated/quotes/new")({
+  validateSearch: search,
   loader: ({ context }) => {
     void context.queryClient.ensureQueryData(roomsQuery);
     void context.queryClient.ensureQueryData(taxConfigQuery);
@@ -22,6 +30,7 @@ function NewQuote() {
   const { data: rooms } = useSuspenseQuery(roomsQuery);
   const { data: tax } = useSuspenseQuery(taxConfigQuery);
   const navigate = useNavigate();
+  const sp = Route.useSearch();
   if (rooms.length === 0) {
     return (
       <div className="mx-auto max-w-md rounded-xl border border-border bg-card p-6 text-center shadow-[var(--shadow-card)]">
@@ -32,12 +41,12 @@ function NewQuote() {
   }
   const today = new Date();
   const [f, setF] = useState({
-    room_id: rooms[0]?.id ?? "",
+    room_id: sp.room ?? rooms[0]?.id ?? "",
     guest_name: "",
     guest_email: "",
     guest_phone: "",
-    check_in: toISODate(today),
-    check_out: toISODate(addDays(today, 2)),
+    check_in: sp.check_in ?? toISODate(today),
+    check_out: sp.check_out ?? toISODate(addDays(today, 2)),
     adults: 2,
     children: 0,
     rate_per_night: rooms[0]?.base_price ?? 80,
