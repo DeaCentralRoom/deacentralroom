@@ -22,6 +22,14 @@ function NewQuote() {
   const { data: rooms } = useSuspenseQuery(roomsQuery);
   const { data: tax } = useSuspenseQuery(taxConfigQuery);
   const navigate = useNavigate();
+  if (rooms.length === 0) {
+    return (
+      <div className="mx-auto max-w-md rounded-xl border border-border bg-card p-6 text-center shadow-[var(--shadow-card)]">
+        <h2 className="mb-2 text-lg font-bold">Nessun alloggio configurato</h2>
+        <p className="text-sm text-muted-foreground">Aggiungi prima un alloggio dalla sezione Alloggi per poter creare preventivi.</p>
+      </div>
+    );
+  }
   const today = new Date();
   const [f, setF] = useState({
     room_id: rooms[0]?.id ?? "",

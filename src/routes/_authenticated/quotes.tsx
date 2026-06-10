@@ -1,11 +1,13 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { quotesQuery } from "@/lib/queries";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { fmtDate, fmtMoney } from "@/lib/date-utils";
-import { Plus, FileText, Trash2 } from "lucide-react";
+import { Plus, FileText, Trash2, Search } from "lucide-react";
 import { toast } from "sonner";
+import { useMemo, useState, useEffect } from "react";
 
 export const Route = createFileRoute("/_authenticated/quotes")({
   loader: ({ context }) => context.queryClient.ensureQueryData(quotesQuery),
@@ -22,8 +24,51 @@ const STATUS_LABEL: Record<string, { label: string; cls: string }> = {
 };
 
 function QuotesPage() {
+  const pathname = useRouterState({ select: s => s.location.pathname });
+  if (pathname !== "/quotes") return <Outlet />;
+
   const { data: quotes } = useSuspenseQuery(quotesQuery);
   const qc = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+
+  // Auto-mark expired quotes
+  useEffect(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    const toExpire = quotes.filter(
+      q => q.valid_until && q.valid_until < today && ["draft", "sent"].includes(q.status),
+    );
+    if (toExpire.length) {
+      void (async () => {
+        await supabase.from("quotes").update({ status: "expired" }).in("id", toExpire.map(q => q.id));
+        await qc.invalidateQueries({ queryKey: ["quotes"] });
+      })();
+    }
+  }, [quotes, qc]);
+
+  const filtered = useMemo(() => {
+    const s = search.trim().toLowerCase();
+    return quotes.filter(q => {
+      if (statusFilter !== "all" && q.status !== statusFilter) return false;
+      if (!s) return true;
+      return (
+        q.code.toLowerCase().includes(s) ||
+        q.guest_name.toLowerCase().includes(s) ||
+        (q.guest_email ?? "").toLowerCase().includes(s)
+      );
+    });
+  }, [quotes, search, statusFilter]);
+
+  const totals = useMemo(() => {
+    const byStatus = quotes.reduce<Record<string, number>>((acc, q) => {
+      acc[q.status] = (acc[q.status] ?? 0) + 1;
+      return acc;
+    }, {});
+    const pipeline = quotes
+      .filter(q => ["draft", "sent"].includes(q.status))
+      .reduce((sum, q) => sum + Number(q.total_amount), 0);
+    return { byStatus, pipeline };
+  }, [quotes]);
 
   const remove = async (id: string) => {
     if (!confirm("Eliminare questo preventivo?")) return;
@@ -34,7 +79,43 @@ function QuotesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
+      <div className="grid gap-3 md:grid-cols-4">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-card)]">
+          <div className="text-xs text-muted-foreground">Pipeline aperta</div>
+          <div className="mt-1 text-xl font-bold">{fmtMoney(totals.pipeline)}</div>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-card)]">
+          <div className="text-xs text-muted-foreground">Inviati</div>
+          <div className="mt-1 text-xl font-bold">{totals.byStatus.sent ?? 0}</div>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-card)]">
+          <div className="text-xs text-muted-foreground">Accettati</div>
+          <div className="mt-1 text-xl font-bold text-success">{totals.byStatus.accepted ?? 0}</div>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-card)]">
+          <div className="text-xs text-muted-foreground">Convertiti</div>
+          <div className="mt-1 text-xl font-bold text-primary">{totals.byStatus.converted ?? 0}</div>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input className="pl-9" placeholder="Cerca codice, ospite, email…" value={search} onChange={e => setSearch(e.target.value)} />
+        </div>
+        <select
+          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+          value={statusFilter}
+          onChange={e => setStatusFilter(e.target.value)}
+        >
+          <option value="all">Tutti gli stati</option>
+          <option value="draft">Bozza</option>
+          <option value="sent">Inviato</option>
+          <option value="accepted">Accettato</option>
+          <option value="rejected">Rifiutato</option>
+          <option value="expired">Scaduto</option>
+          <option value="converted">Convertito</option>
+        </select>
         <Link to="/quotes/new"><Button><Plus className="mr-1 h-4 w-4" /> Nuovo preventivo</Button></Link>
       </div>
       <div className="rounded-xl border border-border bg-card shadow-[var(--shadow-card)] overflow-x-auto">
@@ -50,10 +131,12 @@ function QuotesPage() {
             </tr>
           </thead>
           <tbody>
-            {quotes.length === 0 && (
-              <tr><td colSpan={6} className="p-8 text-center text-muted-foreground">Nessun preventivo</td></tr>
+            {filtered.length === 0 && (
+              <tr><td colSpan={6} className="p-8 text-center text-muted-foreground">
+                {quotes.length === 0 ? "Nessun preventivo. Creane uno per iniziare." : "Nessun risultato per i filtri selezionati."}
+              </td></tr>
             )}
-            {quotes.map(q => {
+            {filtered.map(q => {
               const s = STATUS_LABEL[q.status] ?? STATUS_LABEL.draft;
               return (
                 <tr key={q.id} className="border-b border-border last:border-b-0 hover:bg-muted/30">
