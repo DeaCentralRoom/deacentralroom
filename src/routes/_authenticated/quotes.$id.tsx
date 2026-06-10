@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { fmtDate, fmtMoney } from "@/lib/date-utils";
 import { toast } from "sonner";
 import { useState } from "react";
-import { Printer, Send, CheckCircle2, XCircle, ArrowRight } from "lucide-react";
+import { Printer, Send, CheckCircle2, XCircle, ArrowRight, MessageCircle, Copy } from "lucide-react";
 import { propertyQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/quotes/$id")({
@@ -130,6 +130,26 @@ function QuoteDetail() {
     if (q.status === "draft") void setStatus("sent");
   };
 
+  const quoteSummary = () =>
+    `Preventivo ${q.code} — ${(prop as any)?.name ?? "DEA Central Room"}\n\n` +
+    `• Soggiorno: ${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} (${q.nights} notti)\n` +
+    `• Ospiti: ${q.adults} adulti${q.children ? ` + ${q.children} bambini` : ""}\n` +
+    `• Totale: ${fmtMoney(q.total_amount)} (tassa di soggiorno inclusa)` +
+    (q.valid_until ? `\n• Valido fino al ${fmtDate(q.valid_until)}` : "");
+
+  const sendWhatsApp = () => {
+    const phone = (q.guest_phone ?? "").replace(/[^\d+]/g, "");
+    const text = encodeURIComponent(quoteSummary());
+    const url = phone ? `https://wa.me/${phone.replace(/^\+/, "")}?text=${text}` : `https://wa.me/?text=${text}`;
+    window.open(url, "_blank");
+    if (q.status === "draft") void setStatus("sent");
+  };
+
+  const copySummary = async () => {
+    try { await navigator.clipboard.writeText(quoteSummary()); toast.success("Copiato"); }
+    catch { toast.error("Impossibile copiare"); }
+  };
+
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -140,6 +160,8 @@ function QuoteDetail() {
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={printQuote}><Printer className="mr-1 h-3.5 w-3.5" /> Stampa</Button>
           <Button size="sm" variant="outline" onClick={sendEmail}><Send className="mr-1 h-3.5 w-3.5" /> Invia email</Button>
+          <Button size="sm" variant="outline" onClick={sendWhatsApp}><MessageCircle className="mr-1 h-3.5 w-3.5" /> WhatsApp</Button>
+          <Button size="sm" variant="outline" onClick={copySummary}><Copy className="mr-1 h-3.5 w-3.5" /> Copia</Button>
           {q.status !== "accepted" && q.status !== "converted" && (
             <Button size="sm" variant="outline" disabled={busy} onClick={() => setStatus("accepted")}><CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Accettato</Button>
           )}
