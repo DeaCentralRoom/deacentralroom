@@ -21,12 +21,63 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [loading, setLoading] = useState(false);
+  const [accessGranted, setAccessGranted] = useState(false);
+  const [accessCode, setAccessCode] = useState("");
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && localStorage.getItem("dea_access_ok") === "1") {
+      setAccessGranted(true);
+    }
+  }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       if (data.session) navigate({ to: "/dashboard", replace: true });
     });
   }, [navigate]);
+
+  const onAccessSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (accessCode.trim() === "310211") {
+      localStorage.setItem("dea_access_ok", "1");
+      setAccessGranted(true);
+      toast.success("Codice corretto");
+    } else {
+      toast.error("Codice non valido");
+    }
+  };
+
+  if (!accessGranted) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-background via-secondary to-background p-4">
+        <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-[var(--shadow-elegant)]">
+          <div className="mb-6 flex flex-col items-center gap-2 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[image:var(--gradient-primary)] text-primary-foreground">
+              <Building2 className="h-6 w-6" />
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight">Accesso riservato</h1>
+            <p className="text-sm text-muted-foreground">Inserisci il codice univoco per continuare</p>
+          </div>
+          <form onSubmit={onAccessSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="code">Codice</Label>
+              <Input
+                id="code"
+                type="password"
+                inputMode="numeric"
+                autoComplete="off"
+                value={accessCode}
+                onChange={(e) => setAccessCode(e.target.value)}
+                required
+                autoFocus
+              />
+            </div>
+            <Button type="submit" className="w-full">Continua</Button>
+          </form>
+        </div>
+      </div>
+    );
+  }
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
