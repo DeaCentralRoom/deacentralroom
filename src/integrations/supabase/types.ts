@@ -429,6 +429,7 @@ export type Database = {
           fiscal_code: string | null
           id: string
           istat_code: string | null
+          logo_document_url: string | null
           logo_url: string | null
           name: string
           phone: string | null
@@ -449,6 +450,7 @@ export type Database = {
           fiscal_code?: string | null
           id?: string
           istat_code?: string | null
+          logo_document_url?: string | null
           logo_url?: string | null
           name: string
           phone?: string | null
@@ -469,6 +471,7 @@ export type Database = {
           fiscal_code?: string | null
           id?: string
           istat_code?: string | null
+          logo_document_url?: string | null
           logo_url?: string | null
           name?: string
           phone?: string | null
@@ -492,8 +495,10 @@ export type Database = {
           discount: number
           guest_email: string | null
           guest_name: string
+          guest_nationality: string | null
           guest_phone: string | null
           id: string
+          language: string
           nights: number
           notes: string | null
           rate_per_night: number
@@ -517,8 +522,10 @@ export type Database = {
           discount?: number
           guest_email?: string | null
           guest_name: string
+          guest_nationality?: string | null
           guest_phone?: string | null
           id?: string
+          language?: string
           nights?: number
           notes?: string | null
           rate_per_night?: number
@@ -542,8 +549,10 @@ export type Database = {
           discount?: number
           guest_email?: string | null
           guest_name?: string
+          guest_nationality?: string | null
           guest_phone?: string | null
           id?: string
+          language?: string
           nights?: number
           notes?: string | null
           rate_per_night?: number
@@ -618,6 +627,7 @@ export type Database = {
           alloggiati_sent: boolean
           alloggiati_sent_at: string | null
           arrived_at: string | null
+          bed_occupant: boolean
           created_at: string
           guest_id: string
           guest_type: string
@@ -629,6 +639,7 @@ export type Database = {
           alloggiati_sent?: boolean
           alloggiati_sent_at?: string | null
           arrived_at?: string | null
+          bed_occupant?: boolean
           created_at?: string
           guest_id: string
           guest_type?: string
@@ -640,6 +651,7 @@ export type Database = {
           alloggiati_sent?: boolean
           alloggiati_sent_at?: string | null
           arrived_at?: string | null
+          bed_occupant?: boolean
           created_at?: string
           guest_id?: string
           guest_type?: string
@@ -677,6 +689,7 @@ export type Database = {
           created_at: string
           id: string
           internal_notes: string | null
+          language: string
           notes: string | null
           paid_amount: number
           primary_guest_id: string | null
@@ -698,6 +711,7 @@ export type Database = {
           created_at?: string
           id?: string
           internal_notes?: string | null
+          language?: string
           notes?: string | null
           paid_amount?: number
           primary_guest_id?: string | null
@@ -719,6 +733,7 @@ export type Database = {
           created_at?: string
           id?: string
           internal_notes?: string | null
+          language?: string
           notes?: string | null
           paid_amount?: number
           primary_guest_id?: string | null
