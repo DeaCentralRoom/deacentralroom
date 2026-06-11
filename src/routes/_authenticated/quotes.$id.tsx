@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { useState } from "react";
 import { Printer, Send, CheckCircle2, XCircle, ArrowRight, MessageCircle, Copy } from "lucide-react";
 import { propertyQuery } from "@/lib/queries";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { sendEmailFn } from "@/lib/email.functions";
 
 export const Route = createFileRoute("/_authenticated/quotes/$id")({
   component: QuoteDetail,
@@ -17,6 +19,7 @@ function QuoteDetail() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const [acceptDialog, setAcceptDialog] = useState(false);
 
   const { data: q } = useQuery({
     queryKey: ["quote", id],
@@ -40,6 +43,27 @@ function QuoteDetail() {
     await qc.invalidateQueries({ queryKey: ["quotes"] });
     setBusy(false);
     toast.success("Stato aggiornato");
+  };
+
+  // Quando il preventivo viene rifiutato lo eliminiamo automaticamente
+  const reject = async () => {
+    if (!confirm("Il preventivo verrà ELIMINATO. Procedere?")) return;
+    setBusy(true);
+    await supabase.from("quotes").delete().eq("id", q.id);
+    await qc.invalidateQueries({ queryKey: ["quotes"] });
+    toast.success("Preventivo eliminato");
+    navigate({ to: "/quotes" });
+  };
+
+  // Accettazione → apre dialog per proseguire alla prenotazione
+  const accept = async () => {
+    await setStatus("accepted");
+    setAcceptDialog(true);
+  };
+
+  const continueToReservation = () => {
+    setAcceptDialog(false);
+    navigate({ to: "/reservations/new", search: { check_in: q.check_in, check_out: q.check_out, room: q.room_id } as any });
   };
 
   const convert = async () => {
@@ -122,12 +146,26 @@ function QuoteDetail() {
     w.document.close();
   };
 
-  const sendEmail = () => {
-    if (!q.guest_email) return toast.error("Email mancante");
-    const subject = `Preventivo ${q.code} — ${(prop as any)?.name ?? "DEA Central Room"}`;
-    const body = `Gentile ${q.guest_name},\n\nle inviamo il preventivo richiesto:\n\n• Soggiorno: ${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} (${q.nights} notti)\n• Ospiti: ${q.adults} adulti${q.children ? ` + ${q.children} bambini` : ""}\n• Totale: ${fmtMoney(q.total_amount)} (tassa di soggiorno inclusa)\n${q.valid_until ? `\nValido fino al ${fmtDate(q.valid_until)}.\n` : ""}\nA disposizione.\n\nCordiali saluti,\n${(prop as any)?.name ?? "DEA Central Room"}`;
-    window.location.href = `mailto:${q.guest_email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    if (q.status === "draft") void setStatus("sent");
+  const sendEmail = async () => {
+    if (!q.guest_email) return toast.error("Email del cliente mancante");
+    setBusy(true);
+    const lang = (q as any).language ?? "it";
+    const propName = (prop as any)?.name ?? "DEA Central Room";
+    const subject = lang === "en"
+      ? `Quote ${q.code} — ${propName}`
+      : `Preventivo ${q.code} — ${propName}`;
+    const body = lang === "en"
+      ? `Dear ${q.guest_name},\n\nplease find your quote below:\n\n• Stay: ${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} (${q.nights} nights)\n• Guests: ${q.adults} adults${q.children ? ` + ${q.children} children` : ""}\n• Total: ${fmtMoney(q.total_amount)} (city tax included)\n${q.valid_until ? `\nValid until ${fmtDate(q.valid_until)}.\n` : ""}\nKind regards,\n${propName}`
+      : `Gentile ${q.guest_name},\n\nle inviamo il preventivo richiesto:\n\n• Soggiorno: ${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} (${q.nights} notti)\n• Ospiti: ${q.adults} adulti${q.children ? ` + ${q.children} bambini` : ""}\n• Totale: ${fmtMoney(q.total_amount)} (tassa di soggiorno inclusa)\n${q.valid_until ? `\nValido fino al ${fmtDate(q.valid_until)}.\n` : ""}\nCordiali saluti,\n${propName}`;
+    try {
+      await sendEmailFn({ data: { to: q.guest_email, subject, text: body } });
+      toast.success("Email inviata");
+      if (q.status === "draft") await setStatus("sent");
+    } catch (e: any) {
+      toast.error(e?.message ?? "Invio email fallito");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const quoteSummary = () =>
@@ -163,10 +201,10 @@ function QuoteDetail() {
           <Button size="sm" variant="outline" onClick={sendWhatsApp}><MessageCircle className="mr-1 h-3.5 w-3.5" /> WhatsApp</Button>
           <Button size="sm" variant="outline" onClick={copySummary}><Copy className="mr-1 h-3.5 w-3.5" /> Copia</Button>
           {q.status !== "accepted" && q.status !== "converted" && (
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => setStatus("accepted")}><CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Accettato</Button>
+            <Button size="sm" variant="outline" disabled={busy} onClick={accept}><CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Accetta</Button>
           )}
           {q.status !== "rejected" && q.status !== "converted" && (
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => setStatus("rejected")}><XCircle className="mr-1 h-3.5 w-3.5" /> Rifiutato</Button>
+            <Button size="sm" variant="outline" disabled={busy} onClick={reject}><XCircle className="mr-1 h-3.5 w-3.5" /> Rifiuta &amp; elimina</Button>
           )}
           {q.status !== "converted" && (
             <Button size="sm" disabled={busy} onClick={convert}><ArrowRight className="mr-1 h-3.5 w-3.5" /> Converti in prenotazione</Button>
@@ -192,6 +230,19 @@ function QuoteDetail() {
           <div className="rounded-md border border-success/30 bg-success/5 p-3 text-sm">✓ Convertito in prenotazione.</div>
         )}
       </div>
+
+      <Dialog open={acceptDialog} onOpenChange={setAcceptDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Preventivo accettato</DialogTitle>
+            <DialogDescription>Vuoi continuare creando la prenotazione confermata con questi dati?</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setAcceptDialog(false)}>Più tardi</Button>
+            <Button onClick={continueToReservation}>Crea prenotazione</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -2,9 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { reservationsQuery, paymentsQuery, icalBlocksQuery, roomsQuery } from "@/lib/queries";
 import { fmtMoney, fmtDateShort, nightsBetween } from "@/lib/date-utils";
-import { CalendarCheck, CalendarX, BedDouble, Euro, TrendingUp, Users } from "lucide-react";
+import { CalendarCheck, CalendarX, BedDouble, Euro, TrendingUp, Users, LogIn } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { MonthCalendar } from "@/components/MonthCalendar";
+import { CheckInDialog } from "@/components/CheckInDialog";
+import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   loader: ({ context }) => {
@@ -21,6 +25,8 @@ function Dashboard() {
   const { data: payments } = useSuspenseQuery(paymentsQuery);
   const { data: blocks } = useSuspenseQuery(icalBlocksQuery);
   const { data: rooms } = useSuspenseQuery(roomsQuery);
+  const qc = useQueryClient();
+  const [checkInTarget, setCheckInTarget] = useState<string | null>(null);
 
   const today = new Date().toISOString().slice(0, 10);
   const monthStart = today.slice(0, 7) + "-01";
@@ -71,7 +77,14 @@ function Dashboard() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Section title="Check-in di oggi" icon={CalendarCheck} empty="Nessun arrivo oggi">
           {checkInsToday.map((r) => (
-            <ResRow key={r.id} r={r} />
+            <div key={r.id} className="flex items-center justify-between gap-2 py-3">
+              <ResRow r={r} />
+              {r.status !== "checked_in" && r.status !== "checked_out" && (
+                <Button size="sm" onClick={() => setCheckInTarget(r.id)} className="shrink-0">
+                  <LogIn className="mr-1 h-3.5 w-3.5" /> Effettua check-in
+                </Button>
+              )}
+            </div>
           ))}
         </Section>
         <Section title="Check-out di oggi" icon={CalendarX} empty="Nessuna partenza oggi">
@@ -90,6 +103,15 @@ function Dashboard() {
           ))}
         </Section>
       </div>
+
+      {checkInTarget && (
+        <CheckInDialog
+          reservationId={checkInTarget}
+          open={!!checkInTarget}
+          onOpenChange={(v) => !v && setCheckInTarget(null)}
+          onDone={() => qc.invalidateQueries({ queryKey: ["reservations"] })}
+        />
+      )}
     </div>
   );
 }
