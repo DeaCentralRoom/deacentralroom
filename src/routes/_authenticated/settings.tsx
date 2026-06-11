@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
-import { propertyQuery } from "@/lib/queries";
+import { propertyQuery, appSettingsQuery } from "@/lib/queries";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,23 +9,37 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/settings")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(propertyQuery),
+  loader: ({ context }) => {
+    void context.queryClient.ensureQueryData(propertyQuery);
+    void context.queryClient.ensureQueryData(appSettingsQuery);
+  },
   component: SettingsPage,
 });
 
 function SettingsPage() {
   const { data: prop } = useSuspenseQuery(propertyQuery);
+  const { data: settings } = useSuspenseQuery(appSettingsQuery);
   const qc = useQueryClient();
   const [form, setForm] = useState<any>(prop ?? {});
+  const [accessCode, setAccessCode] = useState<string>(() => String(settings.access_code ?? "310211").replace(/^"|"$/g, ""));
+  const [defaultPrice, setDefaultPrice] = useState<number>(() => Number(settings.default_price_per_night ?? 80));
 
   useEffect(() => { if (prop) setForm(prop); }, [prop]);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     const { id, created_at, updated_at, ...rest } = form;
-    const { error } = await supabase.from("property").update(rest).eq("id", id);
-    if (error) return toast.error(error.message);
+    if (id) {
+      const { error } = await supabase.from("property").update(rest).eq("id", id);
+      if (error) return toast.error(error.message);
+    }
+    // Salva access_code e default_price
+    await supabase.from("app_settings").upsert([
+      { key: "access_code", value: accessCode },
+      { key: "default_price_per_night", value: defaultPrice },
+    ], { onConflict: "key" });
     await qc.invalidateQueries({ queryKey: ["property"] });
+    await qc.invalidateQueries({ queryKey: ["app_settings"] });
     toast.success("Impostazioni salvate");
   };
 
@@ -33,6 +47,19 @@ function SettingsPage() {
 
   return (
     <form onSubmit={save} className="mx-auto max-w-3xl space-y-6">
+      <div className="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
+        <h2 className="mb-4 text-base font-semibold">Accesso e tariffe</h2>
+        <div className="grid gap-3 md:grid-cols-2">
+          <Fld label="Codice di accesso al gestionale">
+            <Input value={accessCode} onChange={(e) => setAccessCode(e.target.value)} />
+          </Fld>
+          <Fld label="Prezzo base €/notte (fallback)">
+            <Input type="number" step="0.01" value={defaultPrice} onChange={(e) => setDefaultPrice(Number(e.target.value))} />
+          </Fld>
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">Il prezzo base si usa quando una data non rientra in nessun periodo della sezione Disponibilità &amp; Tariffe.</p>
+      </div>
+
       <div className="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
         <h2 className="mb-4 text-base font-semibold">Dati struttura</h2>
         <div className="grid gap-3 md:grid-cols-2">

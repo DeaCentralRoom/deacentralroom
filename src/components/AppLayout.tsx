@@ -1,20 +1,21 @@
 import { Link, Outlet, useRouter, useRouterState } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
-  LayoutDashboard, CalendarDays, BookOpen, Users, BedDouble, Sparkles, CreditCard,
-  FileText, Receipt, Settings, LogOut, Menu, X, Building2, BarChart3, Link2, FileSignature,
+  LayoutDashboard, CalendarDays, BookOpen, Users, Sparkles, CreditCard,
+  FileText, Receipt, Settings, LogOut, Menu, X, BarChart3, Link2, FileSignature, Tag,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
+import logoPrimary from "@/assets/logo-primary.png.asset.json";
 
 const nav = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/planner", label: "Planner", icon: CalendarDays },
+  { to: "/availability", label: "Disponibilità & Tariffe", icon: Tag },
   { to: "/reservations", label: "Prenotazioni", icon: BookOpen },
   { to: "/quotes", label: "Preventivi", icon: FileSignature },
   { to: "/guests", label: "Ospiti", icon: Users },
-  { to: "/rooms", label: "Alloggi", icon: BedDouble },
   { to: "/housekeeping", label: "Pulizie", icon: Sparkles },
   { to: "/payments", label: "Pagamenti", icon: CreditCard },
   { to: "/statistics", label: "Statistiche", icon: BarChart3 },
@@ -29,11 +30,6 @@ export function AppLayout({ children }: { children?: ReactNode }) {
   const router = useRouter();
   const qc = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const [email, setEmail] = useState<string | null>(null);
-
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? null));
-  }, []);
 
   const logout = async () => {
     await qc.cancelQueries();
@@ -52,9 +48,7 @@ export function AppLayout({ children }: { children?: ReactNode }) {
         )}
       >
         <div className="flex h-16 items-center gap-2 border-b border-sidebar-border px-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-            <Building2 className="h-5 w-5" />
-          </div>
+          <img src={logoPrimary.url} alt="" className="h-10 w-10 rounded-full object-contain" />
           <div className="leading-tight">
             <div className="text-sm font-semibold">DEA Central Room</div>
             <div className="text-[11px] text-sidebar-foreground/60">Torre del Greco</div>
@@ -82,7 +76,6 @@ export function AppLayout({ children }: { children?: ReactNode }) {
           })}
         </nav>
         <div className="absolute inset-x-0 bottom-0 border-t border-sidebar-border p-3">
-          <div className="mb-2 truncate px-2 text-xs text-sidebar-foreground/60">{email}</div>
           <button
             onClick={logout}
             className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"

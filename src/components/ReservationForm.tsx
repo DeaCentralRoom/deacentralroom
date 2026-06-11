@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { nightsBetween, fmtMoney } from "@/lib/date-utils";
+import { NumberStepper } from "@/components/NumberStepper";
+import { computeStayPrice } from "@/lib/pricing";
 
 export function ReservationForm({ initial, onSaved }: { initial?: any; onSaved?: (id: string) => void }) {
   const navigate = useNavigate();
@@ -30,6 +32,7 @@ export function ReservationForm({ initial, onSaved }: { initial?: any; onSaved?:
     total_amount: initial?.total_amount ?? 0,
     commission: initial?.commission ?? 0,
     tourist_tax: initial?.tourist_tax ?? 0,
+    language: initial?.language ?? "it",
     notes: initial?.notes ?? "",
     internal_notes: initial?.internal_notes ?? "",
   });
@@ -41,6 +44,17 @@ export function ReservationForm({ initial, onSaved }: { initial?: any; onSaved?:
   useEffect(() => {
     if (rooms.length && !form.room_id) setForm((f) => ({ ...f, room_id: rooms[0].id }));
   }, [rooms]);
+
+  // Calcolo prezzo automatico quando cambiano le date (se l'utente non l'ha già impostato manualmente)
+  const [autoPrice, setAutoPrice] = useState(true);
+  useEffect(() => {
+    if (!autoPrice) return;
+    if (!form.check_in || !form.check_out) return;
+    if (nightsBetween(form.check_in, form.check_out) <= 0) return;
+    computeStayPrice(form.check_in, form.check_out).then(({ total }) => {
+      setForm((f) => ({ ...f, total_amount: total }));
+    }).catch(() => {});
+  }, [form.check_in, form.check_out, autoPrice]);
 
   // Auto tourist tax
   useEffect(() => {
@@ -97,11 +111,6 @@ export function ReservationForm({ initial, onSaved }: { initial?: any; onSaved?:
       <div className="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
         <h3 className="mb-4 text-sm font-semibold">Dati prenotazione</h3>
         <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Alloggio">
-            <select required value={form.room_id} onChange={(e) => set("room_id", e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
-              {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-            </select>
-          </Field>
           <Field label="Canale">
             <select value={form.channel} onChange={(e) => set("channel", e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
               <option value="direct">Diretto</option>
@@ -113,8 +122,14 @@ export function ReservationForm({ initial, onSaved }: { initial?: any; onSaved?:
           </Field>
           <Field label="Check-in"><Input type="date" required value={form.check_in} onChange={(e) => set("check_in", e.target.value)} /></Field>
           <Field label="Check-out"><Input type="date" required value={form.check_out} onChange={(e) => set("check_out", e.target.value)} /></Field>
-          <Field label="Adulti"><Input type="number" min={1} value={form.adults} onChange={(e) => set("adults", Number(e.target.value))} /></Field>
-          <Field label="Bambini"><Input type="number" min={0} value={form.children} onChange={(e) => set("children", Number(e.target.value))} /></Field>
+          <Field label="Adulti"><NumberStepper value={form.adults} onChange={(v) => set("adults", v)} min={1} max={10} /></Field>
+          <Field label="Bambini"><NumberStepper value={form.children} onChange={(v) => set("children", v)} min={0} max={10} /></Field>
+          <Field label="Lingua cliente">
+            <select value={form.language} onChange={(e) => set("language", e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+              <option value="it">Italiano</option>
+              <option value="en">Inglese</option>
+            </select>
+          </Field>
           <Field label="Riferimento canale (es. ID Booking)"><Input value={form.channel_reference} onChange={(e) => set("channel_reference", e.target.value)} /></Field>
           <Field label="Stato">
             <select value={form.status} onChange={(e) => set("status", e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
@@ -160,7 +175,12 @@ export function ReservationForm({ initial, onSaved }: { initial?: any; onSaved?:
       <div className="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
         <h3 className="mb-4 text-sm font-semibold">Importi</h3>
         <div className="grid gap-4 md:grid-cols-3">
-          <Field label="Totale soggiorno (€)"><Input type="number" step="0.01" value={form.total_amount} onChange={(e) => set("total_amount", Number(e.target.value))} /></Field>
+          <Field label="Totale soggiorno (€)">
+            <div className="flex items-center gap-2">
+              <Input type="number" step="0.01" value={form.total_amount} onChange={(e) => { setAutoPrice(false); set("total_amount", Number(e.target.value)); }} />
+              {!autoPrice && <button type="button" className="text-[11px] text-primary underline" onClick={() => setAutoPrice(true)}>Auto</button>}
+            </div>
+          </Field>
           <Field label="Commissione canale (€)"><Input type="number" step="0.01" value={form.commission} onChange={(e) => set("commission", Number(e.target.value))} /></Field>
           <Field label="Tassa di soggiorno (€)"><Input type="number" step="0.01" value={form.tourist_tax} onChange={(e) => set("tourist_tax", Number(e.target.value))} /></Field>
         </div>

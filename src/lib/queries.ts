@@ -138,3 +138,23 @@ export const quotesQuery = queryOptions({
     return data ?? [];
   },
 });
+
+export const appSettingsQuery = queryOptions({
+  queryKey: ["app_settings"],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("app_settings").select("*");
+    if (error) throw error;
+    const map: Record<string, any> = {};
+    for (const r of data ?? []) map[r.key] = r.value;
+    return map;
+  },
+});
+
+export const ratePlansQuery = queryOptions({
+  queryKey: ["rate_plans"],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("rate_plans").select("*").order("start_date", { ascending: true });
+    if (error) throw error;
+    return data ?? [];
+  },
+});

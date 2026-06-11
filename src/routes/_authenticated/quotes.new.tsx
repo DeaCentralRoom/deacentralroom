@@ -1,15 +1,17 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { roomsQuery, taxConfigQuery } from "@/lib/queries";
+import { roomsQuery, taxConfigQuery, appSettingsQuery } from "@/lib/queries";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { toast } from "sonner";
 import { nightsBetween, fmtMoney, addDays, toISODate } from "@/lib/date-utils";
 import { z } from "zod";
+import { NumberStepper } from "@/components/NumberStepper";
+import { computeStayPrice } from "@/lib/pricing";
 
 const search = z.object({
   check_in: z.string().optional(),
@@ -22,6 +24,7 @@ export const Route = createFileRoute("/_authenticated/quotes/new")({
   loader: ({ context }) => {
     void context.queryClient.ensureQueryData(roomsQuery);
     void context.queryClient.ensureQueryData(taxConfigQuery);
+    void context.queryClient.ensureQueryData(appSettingsQuery);
   },
   component: NewQuote,
 });
@@ -29,33 +32,47 @@ export const Route = createFileRoute("/_authenticated/quotes/new")({
 function NewQuote() {
   const { data: rooms } = useSuspenseQuery(roomsQuery);
   const { data: tax } = useSuspenseQuery(taxConfigQuery);
+  const { data: settings } = useSuspenseQuery(appSettingsQuery);
   const navigate = useNavigate();
   const sp = Route.useSearch();
   if (rooms.length === 0) {
     return (
       <div className="mx-auto max-w-md rounded-xl border border-border bg-card p-6 text-center shadow-[var(--shadow-card)]">
         <h2 className="mb-2 text-lg font-bold">Nessun alloggio configurato</h2>
-        <p className="text-sm text-muted-foreground">Aggiungi prima un alloggio dalla sezione Alloggi per poter creare preventivi.</p>
+        <p className="text-sm text-muted-foreground">Configura prima l'alloggio nella sezione Impostazioni.</p>
       </div>
     );
   }
   const today = new Date();
+  const defaultPrice = Number(settings.default_price_per_night ?? rooms[0]?.base_price ?? 80);
   const [f, setF] = useState({
-    room_id: sp.room ?? rooms[0]?.id ?? "",
+    room_id: rooms[0]?.id ?? "",
     guest_name: "",
     guest_email: "",
     guest_phone: "",
+    guest_nationality: "IT",
+    language: "it",
     check_in: sp.check_in ?? toISODate(today),
     check_out: sp.check_out ?? toISODate(addDays(today, 2)),
     adults: 2,
     children: 0,
-    rate_per_night: rooms[0]?.base_price ?? 80,
+    rate_per_night: defaultPrice,
     discount: 0,
     valid_days: 7,
     notes: "",
   });
+  const [autoPrice, setAutoPrice] = useState(true);
 
   const nights = useMemo(() => Math.max(1, nightsBetween(f.check_in, f.check_out)), [f.check_in, f.check_out]);
+
+  // Auto-prezzo da rate_plans
+  useEffect(() => {
+    if (!autoPrice) return;
+    computeStayPrice(f.check_in, f.check_out).then(({ ratePerNight }) => {
+      setF((s) => ({ ...s, rate_per_night: Number(ratePerNight.toFixed(2)) }));
+    }).catch(() => {});
+  }, [f.check_in, f.check_out, autoPrice]);
+
   const subtotal = Number(f.rate_per_night) * nights;
   const taxAmount = useMemo(() => {
     if (!tax) return 0;
@@ -76,6 +93,8 @@ function NewQuote() {
       guest_name: f.guest_name,
       guest_email: f.guest_email || null,
       guest_phone: f.guest_phone || null,
+      guest_nationality: f.guest_nationality || null,
+      language: f.language,
       check_in: f.check_in,
       check_out: f.check_out,
       adults: Number(f.adults),
@@ -104,27 +123,30 @@ function NewQuote() {
           <div className="md:col-span-2"><Label>Nome ospite *</Label><Input value={f.guest_name} onChange={e => setF({...f, guest_name: e.target.value})} required /></div>
           <div><Label>Email</Label><Input type="email" value={f.guest_email} onChange={e => setF({...f, guest_email: e.target.value})} /></div>
           <div><Label>Telefono</Label><Input value={f.guest_phone} onChange={e => setF({...f, guest_phone: e.target.value})} /></div>
+          <div>
+            <Label>Nazionalità (sigla ISO)</Label>
+            <Input placeholder="IT, DE, FR, US…" value={f.guest_nationality} onChange={e => setF({...f, guest_nationality: e.target.value.toUpperCase()})} maxLength={3} />
+          </div>
+          <div>
+            <Label>Lingua comunicazioni</Label>
+            <select className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={f.language} onChange={e => setF({...f, language: e.target.value})}>
+              <option value="it">Italiano</option>
+              <option value="en">Inglese</option>
+            </select>
+          </div>
+        </div>
+        <div><Label>Validità (giorni)</Label><Input type="number" min={1} value={f.valid_days} onChange={e => setF({...f, valid_days: Number(e.target.value)})} className="max-w-[160px]" /></div>
+        <div className="grid gap-3 md:grid-cols-2">
+          <div><Label>Check-in</Label><Input type="date" value={f.check_in} onChange={e => setF({...f, check_in: e.target.value})} /></div>
+          <div><Label>Check-out</Label><Input type="date" value={f.check_out} onChange={e => setF({...f, check_out: e.target.value})} /></div>
+          <div><Label className="mb-1.5 block">Adulti</Label><NumberStepper value={f.adults} onChange={(v) => setF({...f, adults: v})} min={1} max={10} /></div>
+          <div><Label className="mb-1.5 block">Bambini</Label><NumberStepper value={f.children} onChange={(v) => setF({...f, children: v})} min={0} max={10} /></div>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           <div>
-            <Label>Alloggio</Label>
-            <select className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={f.room_id} onChange={e => {
-              const r = rooms.find(x => x.id === e.target.value);
-              setF({...f, room_id: e.target.value, rate_per_night: r?.base_price ?? f.rate_per_night});
-            }}>
-              {rooms.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
-            </select>
+            <Label className="flex items-center justify-between">Tariffa €/notte {!autoPrice && <button type="button" className="text-[11px] text-primary underline" onClick={() => setAutoPrice(true)}>Auto</button>}</Label>
+            <Input type="number" step="0.01" value={f.rate_per_night} onChange={e => { setAutoPrice(false); setF({...f, rate_per_night: Number(e.target.value)}); }} />
           </div>
-          <div><Label>Validità (giorni)</Label><Input type="number" min={1} value={f.valid_days} onChange={e => setF({...f, valid_days: Number(e.target.value)})} /></div>
-        </div>
-        <div className="grid gap-3 md:grid-cols-4">
-          <div><Label>Check-in</Label><Input type="date" value={f.check_in} onChange={e => setF({...f, check_in: e.target.value})} /></div>
-          <div><Label>Check-out</Label><Input type="date" value={f.check_out} onChange={e => setF({...f, check_out: e.target.value})} /></div>
-          <div><Label>Adulti</Label><Input type="number" min={1} value={f.adults} onChange={e => setF({...f, adults: Number(e.target.value)})} /></div>
-          <div><Label>Bambini</Label><Input type="number" min={0} value={f.children} onChange={e => setF({...f, children: Number(e.target.value)})} /></div>
-        </div>
-        <div className="grid gap-3 md:grid-cols-2">
-          <div><Label>Tariffa €/notte</Label><Input type="number" step="0.01" value={f.rate_per_night} onChange={e => setF({...f, rate_per_night: Number(e.target.value)})} /></div>
           <div><Label>Sconto €</Label><Input type="number" step="0.01" value={f.discount} onChange={e => setF({...f, discount: Number(e.target.value)})} /></div>
         </div>
         <div><Label>Note</Label><Textarea rows={3} value={f.notes} onChange={e => setF({...f, notes: e.target.value})} /></div>

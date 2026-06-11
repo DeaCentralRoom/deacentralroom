@@ -1,0 +1,193 @@
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NumberStepper } from "@/components/NumberStepper";
+import { toast } from "sonner";
+
+type GuestRow = {
+  last_name: string;
+  first_name: string;
+  gender: "M" | "F";
+  birth_country: string;
+  birth_place: string;
+  birth_date: string;
+  document_issue_country: string;
+  document_issue_place: string;
+  document_number: string;
+  document_type: string;
+  citizenship: string;
+  bed_occupant: boolean;
+};
+
+function emptyGuest(): GuestRow {
+  return {
+    last_name: "", first_name: "", gender: "M",
+    birth_country: "IT", birth_place: "", birth_date: "",
+    document_issue_country: "IT", document_issue_place: "",
+    document_number: "", document_type: "IDENT_CARD",
+    citizenship: "IT", bed_occupant: true,
+  };
+}
+
+export function CheckInDialog({ reservationId, open, onOpenChange, onDone }: {
+  reservationId: string;
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  onDone?: () => void;
+}) {
+  const [guests, setGuests] = useState<GuestRow[]>([emptyGuest()]);
+  const [count, setCount] = useState(1);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    // Precarica numero occupanti dalla prenotazione
+    supabase.from("reservations").select("adults,children,primary_guest:guests!reservations_primary_guest_id_fkey(*)")
+      .eq("id", reservationId).maybeSingle().then(({ data }) => {
+        const n = (data?.adults ?? 1) + (data?.children ?? 0);
+        setCount(n);
+        const initial = Array.from({ length: n }, () => emptyGuest());
+        if (data?.primary_guest) {
+          const g: any = data.primary_guest;
+          initial[0] = {
+            ...initial[0],
+            last_name: g.last_name ?? "",
+            first_name: g.first_name ?? "",
+            gender: (g.gender as any) ?? "M",
+            birth_country: g.birth_country ?? "IT",
+            birth_place: g.birth_place ?? "",
+            birth_date: g.birth_date ?? "",
+            document_issue_country: g.document_issue_country ?? "IT",
+            document_issue_place: g.document_issue_place ?? "",
+            document_number: g.document_number ?? "",
+            document_type: g.document_type ?? "IDENT_CARD",
+            citizenship: g.citizenship ?? "IT",
+          };
+        }
+        setGuests(initial);
+      });
+  }, [open, reservationId]);
+
+  const setCnt = (n: number) => {
+    setCount(n);
+    setGuests((arr) => {
+      const next = [...arr];
+      while (next.length < n) next.push(emptyGuest());
+      return next.slice(0, n);
+    });
+  };
+
+  const setField = (i: number, k: keyof GuestRow, v: any) => {
+    setGuests((arr) => arr.map((g, idx) => idx === i ? { ...g, [k]: v } : g));
+  };
+
+  const submit = async () => {
+    // Validazione minima
+    for (let i = 0; i < guests.length; i++) {
+      const g = guests[i];
+      if (!g.first_name || !g.last_name || !g.birth_date || !g.document_number) {
+        return toast.error(`Compila tutti i campi obbligatori per l'ospite ${i + 1}`);
+      }
+    }
+    setSaving(true);
+    try {
+      // Insert tutti gli ospiti e poi collega a reservation_guests
+      const { data: inserted, error } = await supabase.from("guests").insert(
+        guests.map(g => ({
+          first_name: g.first_name, last_name: g.last_name, gender: g.gender,
+          birth_country: g.birth_country, birth_place: g.birth_place, birth_date: g.birth_date,
+          document_issue_country: g.document_issue_country, document_issue_place: g.document_issue_place,
+          document_number: g.document_number, document_type: g.document_type, citizenship: g.citizenship,
+        }))
+      ).select();
+      if (error) throw error;
+      const rows = (inserted ?? []).map((gst, idx) => ({
+        reservation_id: reservationId,
+        guest_id: gst.id,
+        guest_type: idx === 0 ? (guests.length > 1 ? "capo_famiglia" : "ospite_singolo") : "familiare",
+        bed_occupant: guests[idx].bed_occupant,
+      }));
+      await supabase.from("reservation_guests").insert(rows);
+      // Imposta primary_guest se non c'è
+      const { data: res } = await supabase.from("reservations").select("primary_guest_id").eq("id", reservationId).single();
+      if (!res?.primary_guest_id && inserted?.[0]) {
+        await supabase.from("reservations").update({ primary_guest_id: inserted[0].id, status: "checked_in" }).eq("id", reservationId);
+      } else {
+        await supabase.from("reservations").update({ status: "checked_in" }).eq("id", reservationId);
+      }
+      toast.success("Check-in completato");
+      onDone?.();
+      onOpenChange(false);
+    } catch (e: any) {
+      toast.error(e?.message ?? "Errore");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Effettua check-in</DialogTitle>
+          <DialogDescription>Inserisci i dati di tutti gli alloggiati. Saranno usati per la comunicazione ad Alloggiati Web.</DialogDescription>
+        </DialogHeader>
+
+        <div className="mb-4 flex items-center justify-between rounded-md border border-border p-3">
+          <Label>Numero alloggiati</Label>
+          <NumberStepper value={count} onChange={setCnt} min={1} max={10} />
+        </div>
+
+        <div className="space-y-4">
+          {guests.map((g, i) => (
+            <div key={i} className="rounded-lg border border-border p-4">
+              <div className="mb-2 text-sm font-semibold">Ospite {i + 1}{i === 0 ? " (capo)" : ""}</div>
+              <div className="grid gap-2 md:grid-cols-2">
+                <F label="Cognome *"><Input value={g.last_name} onChange={e => setField(i, "last_name", e.target.value)} /></F>
+                <F label="Nome *"><Input value={g.first_name} onChange={e => setField(i, "first_name", e.target.value)} /></F>
+                <F label="Sesso *">
+                  <select value={g.gender} onChange={e => setField(i, "gender", e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+                    <option value="M">Maschio</option>
+                    <option value="F">Femmina</option>
+                  </select>
+                </F>
+                <F label="Data di nascita *"><Input type="date" value={g.birth_date} onChange={e => setField(i, "birth_date", e.target.value)} /></F>
+                <F label="Nazione di nascita *"><Input value={g.birth_country} onChange={e => setField(i, "birth_country", e.target.value.toUpperCase())} maxLength={3} /></F>
+                <F label="Comune di nascita"><Input value={g.birth_place} onChange={e => setField(i, "birth_place", e.target.value)} /></F>
+                <F label="Cittadinanza (paese) *"><Input value={g.citizenship} onChange={e => setField(i, "citizenship", e.target.value.toUpperCase())} maxLength={3} /></F>
+                <F label="Tipo documento">
+                  <select value={g.document_type} onChange={e => setField(i, "document_type", e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+                    <option value="IDENT_CARD">Carta di identità</option>
+                    <option value="PASSPORT">Passaporto</option>
+                    <option value="DRIVING_LICENSE">Patente</option>
+                  </select>
+                </F>
+                <F label="Numero documento *"><Input value={g.document_number} onChange={e => setField(i, "document_number", e.target.value.toUpperCase())} /></F>
+                <F label="Nazione documento"><Input value={g.document_issue_country} onChange={e => setField(i, "document_issue_country", e.target.value.toUpperCase())} maxLength={3} /></F>
+                <F label="Comune documento"><Input value={g.document_issue_place} onChange={e => setField(i, "document_issue_place", e.target.value)} /></F>
+                <F label="Occupante posto letto">
+                  <label className="inline-flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={g.bed_occupant} onChange={e => setField(i, "bed_occupant", e.target.checked)} />
+                    {g.bed_occupant ? "Sì" : "No"}
+                  </label>
+                </F>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <DialogFooter className="mt-4 gap-2">
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Annulla</Button>
+          <Button onClick={submit} disabled={saving}>{saving ? "Salvataggio…" : "Conferma check-in"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function F({ label, children }: { label: string; children: React.ReactNode }) {
+  return <div className="space-y-1"><Label className="text-xs">{label}</Label>{children}</div>;
+}
