@@ -14,33 +14,95 @@ export type Database = {
   }
   public: {
     Tables: {
+      alloggiati_comuni: {
+        Row: {
+          codice: string
+          created_at: string
+          nome: string
+          provincia: string
+        }
+        Insert: {
+          codice: string
+          created_at?: string
+          nome: string
+          provincia: string
+        }
+        Update: {
+          codice?: string
+          created_at?: string
+          nome?: string
+          provincia?: string
+        }
+        Relationships: []
+      }
       alloggiati_exports: {
         Row: {
           created_at: string
           created_by: string | null
+          error_detail: string | null
           export_date: string
           file_content: string | null
           guest_count: number
           id: string
           notes: string | null
+          reservation_id: string | null
+          response_xml: string | null
+          sent_by: string | null
+          success: boolean | null
         }
         Insert: {
           created_at?: string
           created_by?: string | null
+          error_detail?: string | null
           export_date?: string
           file_content?: string | null
           guest_count?: number
           id?: string
           notes?: string | null
+          reservation_id?: string | null
+          response_xml?: string | null
+          sent_by?: string | null
+          success?: boolean | null
         }
         Update: {
           created_at?: string
           created_by?: string | null
+          error_detail?: string | null
           export_date?: string
           file_content?: string | null
           guest_count?: number
           id?: string
           notes?: string | null
+          reservation_id?: string | null
+          response_xml?: string | null
+          sent_by?: string | null
+          success?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alloggiati_exports_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      alloggiati_stati: {
+        Row: {
+          codice: string
+          created_at: string
+          nome: string
+        }
+        Insert: {
+          codice: string
+          created_at?: string
+          nome: string
+        }
+        Update: {
+          codice?: string
+          created_at?: string
+          nome?: string
         }
         Relationships: []
       }
@@ -679,6 +741,7 @@ export type Database = {
       reservations: {
         Row: {
           adults: number
+          alloggiati_sent_at: string | null
           channel: string
           channel_reference: string | null
           check_in: string
@@ -701,6 +764,7 @@ export type Database = {
         }
         Insert: {
           adults?: number
+          alloggiati_sent_at?: string | null
           channel?: string
           channel_reference?: string | null
           check_in: string
@@ -723,6 +787,7 @@ export type Database = {
         }
         Update: {
           adults?: number
+          alloggiati_sent_at?: string | null
           channel?: string
           channel_reference?: string | null
           check_in?: string
@@ -848,7 +913,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      cleanup_expired_guests: { Args: never; Returns: number }
     }
     Enums: {
       [_ in never]: never
