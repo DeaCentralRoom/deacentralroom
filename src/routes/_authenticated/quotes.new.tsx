@@ -80,7 +80,9 @@ function NewQuote() {
     const billable = Math.min(nights, maxN);
     return Number((tax as any).amount_per_person ?? 0) * f.adults * billable;
   }, [tax, nights, f.adults]);
-  const total = Math.max(0, subtotal + taxAmount - Number(f.discount));
+  // La tassa di soggiorno NON viene mostrata all'ospite né inclusa nel totale.
+  // Resta memorizzata internamente per il resoconto gestore.
+  const total = Math.max(0, subtotal - Number(f.discount));
 
   const save = async (status: "draft" | "sent") => {
     if (!f.guest_name) return toast.error("Nome ospite obbligatorio");
@@ -153,9 +155,9 @@ function NewQuote() {
 
         <div className="rounded-lg bg-muted/30 p-4 text-sm">
           <div className="flex justify-between"><span>{nights} notti × {fmtMoney(f.rate_per_night)}</span><span>{fmtMoney(subtotal)}</span></div>
-          <div className="flex justify-between text-muted-foreground"><span>Tassa di soggiorno</span><span>{fmtMoney(taxAmount)}</span></div>
           {Number(f.discount) > 0 && <div className="flex justify-between text-muted-foreground"><span>Sconto</span><span>−{fmtMoney(f.discount)}</span></div>}
           <div className="mt-2 flex justify-between border-t border-border pt-2 text-base font-bold"><span>Totale</span><span>{fmtMoney(total)}</span></div>
+          <div className="mt-2 text-[11px] text-muted-foreground italic">Tassa di soggiorno (solo gestore, non mostrata al cliente): {fmtMoney(taxAmount)} — €1 a persona a notte, bambini &lt;16 esenti.</div>
         </div>
 
         <div className="flex justify-end gap-2">

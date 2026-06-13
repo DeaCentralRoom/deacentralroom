@@ -134,7 +134,6 @@ function QuoteDetail() {
           <thead><tr><th>Descrizione</th><th class="right">Importo</th></tr></thead>
           <tbody>
             <tr><td>${(q as any).room?.name ?? "Alloggio"}<br/><span class="muted">${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} • ${q.nights} notti • ${q.adults} adulti${q.children ? ` + ${q.children} bambini` : ""}</span></td><td class="right">${fmtMoney(Number(q.rate_per_night) * q.nights)}</td></tr>
-            <tr><td>Tassa di soggiorno</td><td class="right">${fmtMoney(q.tourist_tax)}</td></tr>
             ${Number(q.discount) > 0 ? `<tr><td>Sconto</td><td class="right">−${fmtMoney(q.discount)}</td></tr>` : ""}
             <tr class="total"><td>Totale</td><td class="right">${fmtMoney(q.total_amount)}</td></tr>
           </tbody>
@@ -155,8 +154,8 @@ function QuoteDetail() {
       ? `Quote ${q.code} — ${propName}`
       : `Preventivo ${q.code} — ${propName}`;
     const body = lang === "en"
-      ? `Dear ${q.guest_name},\n\nplease find your quote below:\n\n• Stay: ${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} (${q.nights} nights)\n• Guests: ${q.adults} adults${q.children ? ` + ${q.children} children` : ""}\n• Total: ${fmtMoney(q.total_amount)} (city tax included)\n${q.valid_until ? `\nValid until ${fmtDate(q.valid_until)}.\n` : ""}\nKind regards,\n${propName}`
-      : `Gentile ${q.guest_name},\n\nle inviamo il preventivo richiesto:\n\n• Soggiorno: ${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} (${q.nights} notti)\n• Ospiti: ${q.adults} adulti${q.children ? ` + ${q.children} bambini` : ""}\n• Totale: ${fmtMoney(q.total_amount)} (tassa di soggiorno inclusa)\n${q.valid_until ? `\nValido fino al ${fmtDate(q.valid_until)}.\n` : ""}\nCordiali saluti,\n${propName}`;
+      ? `Dear ${q.guest_name},\n\nplease find your quote below:\n\n• Stay: ${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} (${q.nights} nights)\n• Guests: ${q.adults} adults${q.children ? ` + ${q.children} children` : ""}\n• Total: ${fmtMoney(q.total_amount)}\n${q.valid_until ? `\nValid until ${fmtDate(q.valid_until)}.\n` : ""}\nKind regards,\n${propName}`
+      : `Gentile ${q.guest_name},\n\nle inviamo il preventivo richiesto:\n\n• Soggiorno: ${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} (${q.nights} notti)\n• Ospiti: ${q.adults} adulti${q.children ? ` + ${q.children} bambini` : ""}\n• Totale: ${fmtMoney(q.total_amount)}\n${q.valid_until ? `\nValido fino al ${fmtDate(q.valid_until)}.\n` : ""}\nCordiali saluti,\n${propName}`;
     try {
       await sendEmailFn({ data: { to: q.guest_email, subject, text: body } });
       toast.success("Email inviata");
@@ -172,7 +171,7 @@ function QuoteDetail() {
     `Preventivo ${q.code} — ${(prop as any)?.name ?? "DEA Central Room"}\n\n` +
     `• Soggiorno: ${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} (${q.nights} notti)\n` +
     `• Ospiti: ${q.adults} adulti${q.children ? ` + ${q.children} bambini` : ""}\n` +
-    `• Totale: ${fmtMoney(q.total_amount)} (tassa di soggiorno inclusa)` +
+    `• Totale: ${fmtMoney(q.total_amount)}` +
     (q.valid_until ? `\n• Valido fino al ${fmtDate(q.valid_until)}` : "");
 
   const sendWhatsApp = () => {

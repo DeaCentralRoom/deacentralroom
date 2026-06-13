@@ -33,6 +33,8 @@ function Statistics() {
     let occupiedNights = 0;
     let revenue = 0;
     let bookings = 0;
+    let touristTaxTotal = 0;
+    const taxByMonth: Record<string, number> = {};
     const months: Record<string, { rev: number; nights: number; book: number }> = {};
     const sources: Record<string, number> = {};
 
@@ -58,6 +60,11 @@ function Statistics() {
       months[key].book += 1;
 
       sources[r.channel] = (sources[r.channel] || 0) + portionRev;
+
+      // Tassa di soggiorno effettiva nel periodo (proporzionale al soggiorno)
+      const taxPortion = Number(r.tourist_tax || 0) * (overlap / totalNights);
+      touristTaxTotal += taxPortion;
+      taxByMonth[key] = (taxByMonth[key] || 0) + taxPortion;
     }
 
     const occupancy = (occupiedNights / availableRoomNights) * 100;
@@ -68,7 +75,7 @@ function Statistics() {
     const monthly = Object.entries(months).sort(([a], [b]) => a.localeCompare(b));
     const maxRev = Math.max(1, ...monthly.map(([, v]) => v.rev));
 
-    return { occupancy, adr, revpar, avgStay, revenue, bookings, occupiedNights, totalDays, monthly, maxRev, sources };
+    return { occupancy, adr, revpar, avgStay, revenue, bookings, occupiedNights, totalDays, monthly, maxRev, sources, touristTaxTotal, taxByMonth };
   }, [reservations, rooms, from, to]);
 
   const cards = [
@@ -156,6 +163,26 @@ function Statistics() {
                   </div>
                 );
               })}
+          </div>
+        )}
+      </div>
+
+      <div className="rounded-xl border border-border bg-card p-5">
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-sm font-semibold">Tassa di soggiorno (riservato gestore)</h2>
+          <span className="text-lg font-bold tabular-nums">{fmtMoney(stats.touristTaxTotal)}</span>
+        </div>
+        <p className="mb-3 text-xs text-muted-foreground">€1 a persona/notte · bambini sotto i 16 anni esenti · max 7 notti. Importo non mostrato agli ospiti.</p>
+        {Object.keys(stats.taxByMonth).length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nessun dato nel periodo.</p>
+        ) : (
+          <div className="space-y-1.5">
+            {Object.entries(stats.taxByMonth).sort(([a],[b]) => a.localeCompare(b)).map(([k, v]) => (
+              <div key={k} className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">{monthLabel(k)}</span>
+                <span className="tabular-nums font-medium">{fmtMoney(v)}</span>
+              </div>
+            ))}
           </div>
         )}
       </div>
