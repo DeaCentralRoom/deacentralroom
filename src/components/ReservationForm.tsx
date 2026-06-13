@@ -54,7 +54,7 @@ export function ReservationForm({ initial, onSaved }: { initial?: any; onSaved?:
     computeStayPrice(form.check_in, form.check_out).then(({ total }) => {
       setForm((f) => ({ ...f, total_amount: total }));
     }).catch(() => {});
-  }, [form.check_in, form.check_out, autoPrice]);
+  }, [form.check_in, form.check_out, form.adults, form.children, autoPrice]);
 
   // Auto tourist tax
   useEffect(() => {
@@ -182,9 +182,9 @@ export function ReservationForm({ initial, onSaved }: { initial?: any; onSaved?:
             </div>
           </Field>
           <Field label="Commissione canale (€)"><Input type="number" step="0.01" value={form.commission} onChange={(e) => set("commission", Number(e.target.value))} /></Field>
-          <Field label="Tassa di soggiorno (€)"><Input type="number" step="0.01" value={form.tourist_tax} onChange={(e) => set("tourist_tax", Number(e.target.value))} /></Field>
+          <Field label="Tassa di soggiorno (solo gestore, €)"><Input type="number" step="0.01" value={form.tourist_tax} onChange={(e) => set("tourist_tax", Number(e.target.value))} /></Field>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">Netto stimato: <strong>{fmtMoney(Number(form.total_amount) - Number(form.commission))}</strong></p>
+        <p className="mt-2 text-xs text-muted-foreground">Netto stimato: <strong>{fmtMoney(Number(form.total_amount) - Number(form.commission))}</strong> · Tassa di soggiorno non mostrata all'ospite, €1 a persona/notte (bambini &lt;16 esenti).</p>
       </div>
 
       <div className="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
