@@ -1,7 +1,7 @@
 import { Link, Outlet, useRouter, useRouterState } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import {
-  LayoutDashboard, CalendarDays, BookOpen, Users, Sparkles, CreditCard,
+  LayoutDashboard, CalendarDays, BookOpen, Sparkles, CreditCard,
   FileText, Receipt, Settings, LogOut, Menu, X, BarChart3, Link2, FileSignature, Tag,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
