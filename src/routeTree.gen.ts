@@ -22,7 +22,6 @@ import { Route as AuthenticatedPaymentsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedIstatRouteImport } from './routes/_authenticated/istat'
 import { Route as AuthenticatedIcalRouteImport } from './routes/_authenticated/ical'
 import { Route as AuthenticatedHousekeepingRouteImport } from './routes/_authenticated/housekeeping'
-import { Route as AuthenticatedGuestsRouteImport } from './routes/_authenticated/guests'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedAvailabilityRouteImport } from './routes/_authenticated/availability'
 import { Route as AuthenticatedAlloggiatiRouteImport } from './routes/_authenticated/alloggiati'
@@ -98,11 +97,6 @@ const AuthenticatedHousekeepingRoute =
     path: '/housekeeping',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedGuestsRoute = AuthenticatedGuestsRouteImport.update({
-  id: '/guests',
-  path: '/guests',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -153,7 +147,6 @@ export interface FileRoutesByFullPath {
   '/alloggiati': typeof AuthenticatedAlloggiatiRoute
   '/availability': typeof AuthenticatedAvailabilityRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
-  '/guests': typeof AuthenticatedGuestsRoute
   '/housekeeping': typeof AuthenticatedHousekeepingRoute
   '/ical': typeof AuthenticatedIcalRoute
   '/istat': typeof AuthenticatedIstatRoute
@@ -176,7 +169,6 @@ export interface FileRoutesByTo {
   '/alloggiati': typeof AuthenticatedAlloggiatiRoute
   '/availability': typeof AuthenticatedAvailabilityRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
-  '/guests': typeof AuthenticatedGuestsRoute
   '/housekeeping': typeof AuthenticatedHousekeepingRoute
   '/ical': typeof AuthenticatedIcalRoute
   '/istat': typeof AuthenticatedIstatRoute
@@ -201,7 +193,6 @@ export interface FileRoutesById {
   '/_authenticated/alloggiati': typeof AuthenticatedAlloggiatiRoute
   '/_authenticated/availability': typeof AuthenticatedAvailabilityRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
-  '/_authenticated/guests': typeof AuthenticatedGuestsRoute
   '/_authenticated/housekeeping': typeof AuthenticatedHousekeepingRoute
   '/_authenticated/ical': typeof AuthenticatedIcalRoute
   '/_authenticated/istat': typeof AuthenticatedIstatRoute
@@ -226,7 +217,6 @@ export interface FileRouteTypes {
     | '/alloggiati'
     | '/availability'
     | '/dashboard'
-    | '/guests'
     | '/housekeeping'
     | '/ical'
     | '/istat'
@@ -249,7 +239,6 @@ export interface FileRouteTypes {
     | '/alloggiati'
     | '/availability'
     | '/dashboard'
-    | '/guests'
     | '/housekeeping'
     | '/ical'
     | '/istat'
@@ -273,7 +262,6 @@ export interface FileRouteTypes {
     | '/_authenticated/alloggiati'
     | '/_authenticated/availability'
     | '/_authenticated/dashboard'
-    | '/_authenticated/guests'
     | '/_authenticated/housekeeping'
     | '/_authenticated/ical'
     | '/_authenticated/istat'
@@ -391,13 +379,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHousekeepingRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/guests': {
-      id: '/_authenticated/guests'
-      path: '/guests'
-      fullPath: '/guests'
-      preLoaderRoute: typeof AuthenticatedGuestsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -490,7 +471,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAlloggiatiRoute: typeof AuthenticatedAlloggiatiRoute
   AuthenticatedAvailabilityRoute: typeof AuthenticatedAvailabilityRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
-  AuthenticatedGuestsRoute: typeof AuthenticatedGuestsRoute
   AuthenticatedHousekeepingRoute: typeof AuthenticatedHousekeepingRoute
   AuthenticatedIcalRoute: typeof AuthenticatedIcalRoute
   AuthenticatedIstatRoute: typeof AuthenticatedIstatRoute
@@ -507,7 +487,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAlloggiatiRoute: AuthenticatedAlloggiatiRoute,
   AuthenticatedAvailabilityRoute: AuthenticatedAvailabilityRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
-  AuthenticatedGuestsRoute: AuthenticatedGuestsRoute,
   AuthenticatedHousekeepingRoute: AuthenticatedHousekeepingRoute,
   AuthenticatedIcalRoute: AuthenticatedIcalRoute,
   AuthenticatedIstatRoute: AuthenticatedIstatRoute,
@@ -532,13 +511,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

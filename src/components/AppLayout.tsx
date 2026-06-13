@@ -15,7 +15,6 @@ const nav = [
   { to: "/availability", label: "Disponibilità & Tariffe", icon: Tag },
   { to: "/reservations", label: "Prenotazioni", icon: BookOpen },
   { to: "/quotes", label: "Preventivi", icon: FileSignature },
-  { to: "/guests", label: "Ospiti", icon: Users },
   { to: "/housekeeping", label: "Pulizie", icon: Sparkles },
   { to: "/payments", label: "Pagamenti", icon: CreditCard },
   { to: "/statistics", label: "Statistiche", icon: BarChart3 },
