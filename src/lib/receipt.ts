@@ -2,7 +2,8 @@ import { fmtMoney, fmtDateShort, nightsBetween } from "@/lib/date-utils";
 
 export function openReceipt(r: any, payments: any[], property: any) {
   const totalPaid = payments.reduce((s, p) => s + Number(p.amount), 0);
-  const total = Number(r.total_amount) + Number(r.tourist_tax);
+  // Tassa di soggiorno NON inclusa nella ricevuta cliente (gestita separatamente).
+  const total = Number(r.total_amount);
   const balance = total - totalPaid;
   const guest = r.primary_guest ? `${r.primary_guest.first_name} ${r.primary_guest.last_name}` : "—";
   const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Ricevuta ${r.code}</title>
@@ -49,7 +50,6 @@ td.r{text-align:right;font-weight:500}
 <h2>Importi</h2>
 <table>
 <tr><td class="l">Soggiorno</td><td class="r">${fmtMoney(r.total_amount)}</td></tr>
-<tr><td class="l">Tassa di soggiorno</td><td class="r">${fmtMoney(r.tourist_tax)}</td></tr>
 <tr><td class="l tot">Totale</td><td class="r tot">${fmtMoney(total)}</td></tr>
 <tr><td class="l">Incassato</td><td class="r">${fmtMoney(totalPaid)}</td></tr>
 <tr><td class="l" style="font-weight:600">Saldo</td><td class="r" style="font-weight:600;color:${balance > 0 ? "#d97706" : "#059669"}">${fmtMoney(balance)}</td></tr>
