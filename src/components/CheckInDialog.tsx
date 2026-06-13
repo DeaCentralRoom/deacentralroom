@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NumberStepper } from "@/components/NumberStepper";
 import { toast } from "sonner";
+import { maskDMY, parseDMY, formatDMY } from "@/lib/alloggiati/padding";
 
 type GuestRow = {
   last_name: string;
@@ -13,6 +14,7 @@ type GuestRow = {
   gender: "M" | "F";
   birth_country: string;
   birth_place: string;
+  /** Display GG/MM/AAAA. Convertita in ISO al salvataggio. */
   birth_date: string;
   document_issue_country: string;
   document_issue_place: string;
@@ -59,7 +61,7 @@ export function CheckInDialog({ reservationId, open, onOpenChange, onDone }: {
             gender: (g.gender as any) ?? "M",
             birth_country: g.birth_country ?? "IT",
             birth_place: g.birth_place ?? "",
-            birth_date: g.birth_date ?? "",
+            birth_date: g.birth_date ? formatDMY(g.birth_date) : "",
             document_issue_country: g.document_issue_country ?? "IT",
             document_issue_place: g.document_issue_place ?? "",
             document_number: g.document_number ?? "",
@@ -91,6 +93,9 @@ export function CheckInDialog({ reservationId, open, onOpenChange, onDone }: {
       if (!g.first_name || !g.last_name || !g.birth_date || !g.document_number) {
         return toast.error(`Compila tutti i campi obbligatori per l'ospite ${i + 1}`);
       }
+      if (!parseDMY(g.birth_date)) {
+        return toast.error(`Data di nascita non valida per l'ospite ${i + 1} (formato GG/MM/AAAA)`);
+      }
     }
     setSaving(true);
     try {
@@ -98,7 +103,7 @@ export function CheckInDialog({ reservationId, open, onOpenChange, onDone }: {
       const { data: inserted, error } = await supabase.from("guests").insert(
         guests.map(g => ({
           first_name: g.first_name, last_name: g.last_name, gender: g.gender,
-          birth_country: g.birth_country, birth_place: g.birth_place, birth_date: g.birth_date,
+          birth_country: g.birth_country, birth_place: g.birth_place, birth_date: parseDMY(g.birth_date)!,
           document_issue_country: g.document_issue_country, document_issue_place: g.document_issue_place,
           document_number: g.document_number, document_type: g.document_type, citizenship: g.citizenship,
         }))
@@ -154,7 +159,15 @@ export function CheckInDialog({ reservationId, open, onOpenChange, onDone }: {
                     <option value="F">Femmina</option>
                   </select>
                 </F>
-                <F label="Data di nascita *"><Input type="date" value={g.birth_date} onChange={e => setField(i, "birth_date", e.target.value)} /></F>
+                <F label="Data di nascita * (GG/MM/AAAA)">
+                  <Input
+                    inputMode="numeric"
+                    placeholder="GG/MM/AAAA"
+                    value={g.birth_date}
+                    onChange={e => setField(i, "birth_date", maskDMY(e.target.value))}
+                    maxLength={10}
+                  />
+                </F>
                 <F label="Nazione di nascita *"><Input value={g.birth_country} onChange={e => setField(i, "birth_country", e.target.value.toUpperCase())} maxLength={3} /></F>
                 <F label="Comune di nascita"><Input value={g.birth_place} onChange={e => setField(i, "birth_place", e.target.value)} /></F>
                 <F label="Cittadinanza (paese) *"><Input value={g.citizenship} onChange={e => setField(i, "citizenship", e.target.value.toUpperCase())} maxLength={3} /></F>

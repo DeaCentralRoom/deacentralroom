@@ -7,8 +7,9 @@ import { Link } from "@tanstack/react-router";
 import { MonthCalendar } from "@/components/MonthCalendar";
 import { CheckInDialog } from "@/components/CheckInDialog";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   loader: ({ context }) => {
@@ -27,6 +28,16 @@ function Dashboard() {
   const { data: rooms } = useSuspenseQuery(roomsQuery);
   const qc = useQueryClient();
   const [checkInTarget, setCheckInTarget] = useState<string | null>(null);
+
+  // Pulizia automatica ospiti scaduti (RPC): rimuove chi non è in prenotazioni attive/future
+  useEffect(() => {
+    (async () => {
+      try {
+        const { data } = await supabase.rpc("cleanup_expired_guests");
+        if (typeof data === "number" && data > 0) console.info(`[guests] Rimossi ${data} ospiti scaduti`);
+      } catch {}
+    })();
+  }, []);
 
   const today = new Date().toISOString().slice(0, 10);
   const monthStart = today.slice(0, 7) + "-01";

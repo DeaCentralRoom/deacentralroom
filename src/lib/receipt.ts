@@ -1,4 +1,5 @@
 import { fmtMoney, fmtDateShort, nightsBetween } from "@/lib/date-utils";
+import logo from "@/assets/logo-primary.png.asset.json";
 
 export function openReceipt(r: any, payments: any[], property: any) {
   const totalPaid = payments.reduce((s, p) => s + Number(p.amount), 0);
@@ -6,35 +7,41 @@ export function openReceipt(r: any, payments: any[], property: any) {
   const total = Number(r.total_amount);
   const balance = total - totalPaid;
   const guest = r.primary_guest ? `${r.primary_guest.first_name} ${r.primary_guest.last_name}` : "—";
+  const logoUrl = window.location.origin + logo.url;
   const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Ricevuta ${r.code}</title>
 <style>
-body{font-family:-apple-system,system-ui,sans-serif;color:#1e293b;max-width:720px;margin:40px auto;padding:32px;line-height:1.5}
-h1{margin:0 0 4px;font-size:24px}
-h2{font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:#64748b;margin:24px 0 8px;border-bottom:1px solid #e2e8f0;padding-bottom:4px}
+body{font-family:-apple-system,system-ui,sans-serif;color:#1e1b15;max-width:720px;margin:40px auto;padding:32px;line-height:1.55;background:#fffdf7}
+h1{margin:0 0 4px;font-size:28px;font-family:"Cormorant Garamond",Georgia,serif;color:#8a6d2c;font-weight:500;letter-spacing:.02em}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.15em;color:#8a6d2c;margin:24px 0 8px;border-bottom:1px solid #d9c79a;padding-bottom:4px;font-weight:600}
 table{width:100%;border-collapse:collapse;font-size:14px}
 td{padding:6px 0}
-td.l{color:#64748b}
+td.l{color:#7a6b4a}
 td.r{text-align:right;font-weight:500}
-.tot{font-size:18px;font-weight:700;border-top:2px solid #1e293b;padding-top:8px}
-.hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1e293b;padding-bottom:16px}
-.brand{font-weight:700;font-size:18px;color:#3b82f6}
-.foot{margin-top:48px;font-size:11px;color:#94a3b8;text-align:center}
+.tot{font-size:18px;font-weight:700;border-top:2px solid #8a6d2c;padding-top:8px;color:#1e1b15}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #c9a86a;padding-bottom:16px;gap:16px}
+.brand{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-size:22px;color:#8a6d2c;letter-spacing:.08em}
+.foot{margin-top:48px;font-size:11px;color:#9b8c6a;text-align:center;border-top:1px solid #e9dcb6;padding-top:16px}
+.logo{width:56px;height:56px;border-radius:50%;object-fit:contain;border:1px solid #d9c79a}
 @media print{body{margin:0;padding:24px}}
 </style></head><body>
 <div class="hd">
-  <div>
-    <div class="brand">${property?.name || "DEA Central Room"}</div>
-    <div style="font-size:12px;color:#64748b;margin-top:4px">
+  <div style="display:flex;gap:14px;align-items:center">
+    <img class="logo" src="${logoUrl}" alt=""/>
+    <div>
+      <div class="brand">${property?.name || "DEA CENTRAL ROOM"}</div>
+      <div style="font-size:11px;letter-spacing:.2em;color:#a8956a;text-transform:uppercase">Torre del Greco</div>
+      <div style="font-size:12px;color:#7a6b4a;margin-top:4px">
       ${property?.address || "Via Antonio Luise 18"}<br>
       ${property?.postal_code || "80059"} ${property?.city || "Torre del Greco"} (${property?.province || "NA"})<br>
       ${property?.vat_number ? `P.IVA ${property.vat_number}` : ""}
       ${property?.fiscal_code ? ` · C.F. ${property.fiscal_code}` : ""}
+      </div>
     </div>
   </div>
   <div style="text-align:right">
     <h1>Ricevuta</h1>
-    <div style="font-size:13px;color:#64748b">N° ${r.code}</div>
-    <div style="font-size:13px;color:#64748b">${new Date().toLocaleDateString("it-IT")}</div>
+    <div style="font-size:13px;color:#7a6b4a">N° ${r.code}</div>
+    <div style="font-size:13px;color:#7a6b4a">${new Date().toLocaleDateString("it-IT")}</div>
   </div>
 </div>
 <h2>Ospite</h2>

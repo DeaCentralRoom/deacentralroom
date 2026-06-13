@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { roomsQuery, guestsQuery, taxConfigQuery } from "@/lib/queries";
+import { roomsQuery, taxConfigQuery } from "@/lib/queries";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,7 +16,6 @@ export function ReservationForm({ initial, onSaved }: { initial?: any; onSaved?:
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { data: rooms = [] } = useQuery(roomsQuery);
-  const { data: guests = [] } = useQuery(guestsQuery);
   const { data: taxCfg } = useQuery(taxConfigQuery);
 
   const [form, setForm] = useState({
@@ -37,16 +36,22 @@ export function ReservationForm({ initial, onSaved }: { initial?: any; onSaved?:
     internal_notes: initial?.internal_notes ?? "",
   });
 
-  // New guest inline
-  const [newGuest, setNewGuest] = useState({ first_name: "", last_name: "", email: "", phone: "" });
-  const [showNewGuest, setShowNewGuest] = useState(false);
+  // Ospite inline (sempre, l'anagrafica viene cancellata dopo il check-out)
+  const [newGuest, setNewGuest] = useState({
+    first_name: initial?.guest_first_name ?? initial?.primary_guest?.first_name ?? "",
+    last_name: initial?.guest_last_name ?? initial?.primary_guest?.last_name ?? "",
+    email: initial?.guest_email ?? initial?.primary_guest?.email ?? "",
+    phone: initial?.guest_phone ?? initial?.primary_guest?.phone ?? "",
+  });
+  const editingExisting = !!initial?.id;
 
   useEffect(() => {
     if (rooms.length && !form.room_id) setForm((f) => ({ ...f, room_id: rooms[0].id }));
   }, [rooms]);
 
   // Calcolo prezzo automatico quando cambiano le date (se l'utente non l'ha già impostato manualmente)
-  const [autoPrice, setAutoPrice] = useState(true);
+  // Se total_amount è già impostato (es. da preventivo), parti in manuale per non sovrascrivere.
+  const [autoPrice, setAutoPrice] = useState(!(initial?.total_amount));
   useEffect(() => {
     if (!autoPrice) return;
     if (!form.check_in || !form.check_out) return;
@@ -71,10 +76,18 @@ export function ReservationForm({ initial, onSaved }: { initial?: any; onSaved?:
     setLoading(true);
     try {
       let guestId = form.primary_guest_id;
-      if (showNewGuest && newGuest.first_name && newGuest.last_name) {
+      // Quando si modifica una prenotazione esistente: aggiorna i dati dell'ospite collegato.
+      // Altrimenti crea un nuovo ospite inline (gli ospiti vengono ripuliti dopo il check-out).
+      if (editingExisting && guestId) {
+        await supabase.from("guests").update(newGuest).eq("id", guestId);
+      } else if (newGuest.first_name && newGuest.last_name) {
         const { data, error } = await supabase.from("guests").insert(newGuest).select().single();
         if (error) throw error;
         guestId = data.id;
+      } else {
+        toast.error("Inserisci nome e cognome dell'ospite");
+        setLoading(false);
+        return;
       }
       const payload = { ...form, primary_guest_id: guestId || null };
       if (initial?.id) {
@@ -150,26 +163,14 @@ export function ReservationForm({ initial, onSaved }: { initial?: any; onSaved?:
       </div>
 
       <div className="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
-        <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-sm font-semibold">Ospite principale</h3>
-          <button type="button" onClick={() => setShowNewGuest((v) => !v)} className="text-xs font-medium text-primary hover:underline">
-            {showNewGuest ? "Scegli esistente" : "+ Nuovo ospite"}
-          </button>
+        <h3 className="mb-3 text-sm font-semibold">Ospite principale</h3>
+        <div className="grid gap-3 md:grid-cols-2">
+          <Field label="Nome *"><Input value={newGuest.first_name} onChange={(e) => setNewGuest({ ...newGuest, first_name: e.target.value })} required /></Field>
+          <Field label="Cognome *"><Input value={newGuest.last_name} onChange={(e) => setNewGuest({ ...newGuest, last_name: e.target.value })} required /></Field>
+          <Field label="Email"><Input type="email" value={newGuest.email} onChange={(e) => setNewGuest({ ...newGuest, email: e.target.value })} /></Field>
+          <Field label="Telefono"><Input value={newGuest.phone} onChange={(e) => setNewGuest({ ...newGuest, phone: e.target.value })} /></Field>
+          <p className="md:col-span-2 text-xs text-muted-foreground">I dati completi (documento, nascita) verranno raccolti al check-in. Gli ospiti vengono rimossi automaticamente dopo il check-out.</p>
         </div>
-        {showNewGuest ? (
-          <div className="grid gap-3 md:grid-cols-2">
-            <Field label="Nome"><Input value={newGuest.first_name} onChange={(e) => setNewGuest({ ...newGuest, first_name: e.target.value })} required /></Field>
-            <Field label="Cognome"><Input value={newGuest.last_name} onChange={(e) => setNewGuest({ ...newGuest, last_name: e.target.value })} required /></Field>
-            <Field label="Email"><Input type="email" value={newGuest.email} onChange={(e) => setNewGuest({ ...newGuest, email: e.target.value })} /></Field>
-            <Field label="Telefono"><Input value={newGuest.phone} onChange={(e) => setNewGuest({ ...newGuest, phone: e.target.value })} /></Field>
-            <p className="md:col-span-2 text-xs text-muted-foreground">Potrai completare i dati documento dopo per la comunicazione Alloggiati Web.</p>
-          </div>
-        ) : (
-          <select value={form.primary_guest_id} onChange={(e) => set("primary_guest_id", e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
-            <option value="">— Seleziona —</option>
-            {guests.map((g) => <option key={g.id} value={g.id}>{g.last_name} {g.first_name}</option>)}
-          </select>
-        )}
       </div>
 
       <div className="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">

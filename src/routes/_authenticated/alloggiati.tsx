@@ -1,14 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
+import { useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
 import { reservationsQuery, alloggiatiExportsQuery } from "@/lib/queries";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { fmtDateShort, nightsBetween } from "@/lib/date-utils";
-import { Download, FileText, AlertCircle } from "lucide-react";
+import { CheckCircle2, XCircle, RefreshCw, Send, FileSearch, AlertTriangle, ShieldCheck, Loader2 } from "lucide-react";
+import {
+  alloggiatiStatusFn,
+  alloggiatiTestLoginFn,
+  alloggiatiSyncTabelleFn,
+  alloggiatiSendFn,
+} from "@/lib/alloggiati/alloggiati.functions";
+import { buildSchedineForReservation } from "@/lib/alloggiati/record";
 
 export const Route = createFileRoute("/_authenticated/alloggiati")({
   loader: ({ context }) => {
@@ -18,160 +24,232 @@ export const Route = createFileRoute("/_authenticated/alloggiati")({
   component: AlloggiatiPage,
 });
 
-// Pad string to fixed length (right-pad with spaces)
-const pad = (s: string | null | undefined, len: number) => (s ?? "").toString().substring(0, len).padEnd(len, " ");
-// Format date as ddmmyyyy
-const dmy = (d: string | null | undefined) => {
-  if (!d) return "        ";
-  const [y, m, dd] = d.split("-");
-  return `${dd}${m}${y}`;
-};
-const typeMap: Record<string, string> = {
-  ospite_singolo: "16", capo_famiglia: "17", capo_gruppo: "18", familiare: "19", membro_gruppo: "20",
-};
-const docMap: Record<string, string> = { IDENT_CARD: "IDENT", PASSPORT: "PASOR", DRIVING_LICENSE: "PATEN" };
-
-function buildAlloggiatiRow(g: any, rg: any, checkIn: string, checkOut: string): string {
-  // Tracciato semplificato Polizia di Stato (lunghezza riga ~168 caratteri)
-  const tipo = typeMap[rg.guest_type] ?? "16";
-  const arrivo = dmy(checkIn);
-  const nights = String(nightsBetween(checkIn, checkOut)).padStart(2, "0");
-  return [
-    tipo,                                  // 2
-    arrivo,                                // 8
-    nights,                                // 2
-    pad(g.last_name, 50),                  // 50
-    pad(g.first_name, 30),                 // 30
-    g.gender === "F" ? "2" : "1",          // 1
-    dmy(g.birth_date),                     // 8
-    pad(g.birth_place, 9),                 // 9 codice comune (placeholder)
-    pad(g.birth_country, 9),               // 9 codice stato
-    pad(g.citizenship, 9),                 // 9
-    pad(docMap[g.document_type] ?? "", 5), // 5
-    pad(g.document_number, 20),            // 20
-    pad(g.document_issue_place, 9),        // 9
-  ].join("");
-}
-
 function AlloggiatiPage() {
   const { data: reservations } = useSuspenseQuery(reservationsQuery);
   const { data: exports } = useSuspenseQuery(alloggiatiExportsQuery);
   const qc = useQueryClient();
-  const today = new Date().toISOString().slice(0, 10);
-  const [exportDate, setExportDate] = useState(today);
 
-  // Reservations arrived on selected date
-  const arrivals = reservations.filter(
-    (r: any) => r.check_in === exportDate && r.status !== "cancelled" && r.primary_guest,
+  const checkStatus = useServerFn(alloggiatiStatusFn);
+  const testLogin = useServerFn(alloggiatiTestLoginFn);
+  const syncTabelle = useServerFn(alloggiatiSyncTabelleFn);
+  const sendSchedine = useServerFn(alloggiatiSendFn);
+
+  const status = useQuery({ queryKey: ["alloggiati-status"], queryFn: () => checkStatus() });
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const [selectedId, setSelectedId] = useState<string>("");
+  const eligible = useMemo(
+    () => reservations.filter((r: any) => r.status !== "cancelled" && r.primary_guest && r.check_in),
+    [reservations],
   );
+  useEffect(() => {
+    if (!selectedId && eligible[0]) setSelectedId(eligible[0].id);
+  }, [eligible, selectedId]);
 
-  const missingData = arrivals.filter((r: any) => {
-    const g = r.primary_guest;
-    return !g?.birth_date || !g?.document_number || !g?.document_type;
-  });
+  const selected = eligible.find((r: any) => r.id === selectedId);
 
-  const generate = async () => {
-    if (arrivals.length === 0) return toast.error("Nessun arrivo per la data selezionata");
-    if (missingData.length) return toast.error(`${missingData.length} ospiti senza dati documento completi`);
+  const [preview, setPreview] = useState<{ rows: string[]; issues: any[] } | null>(null);
 
-    const rows: string[] = [];
-    for (const r of arrivals) {
-      // Capo famiglia/singolo per il primary
-      const guestType = r.adults + r.children > 1 ? "capo_famiglia" : "ospite_singolo";
-      rows.push(buildAlloggiatiRow(r.primary_guest, { guest_type: guestType }, r.check_in, r.check_out));
-      // Eventuali familiari aggiuntivi via reservation_guests
-      const { data: rgs } = await supabase
-        .from("reservation_guests")
-        .select("*, guest:guests(*)")
-        .eq("reservation_id", r.id);
-      for (const rg of rgs ?? []) {
-        if (rg.guest_id === r.primary_guest_id) continue;
-        rows.push(buildAlloggiatiRow(rg.guest, rg, r.check_in, r.check_out));
-      }
+  const buildPreview = async () => {
+    if (!selected) return;
+    const { data: rgs } = await supabase
+      .from("reservation_guests")
+      .select("*, guest:guests(*)")
+      .eq("reservation_id", selected.id);
+    const list: any[] = [];
+    if (selected.primary_guest) list.push({ guest: selected.primary_guest, primary: true });
+    for (const rg of rgs ?? []) {
+      if (rg.guest_id === selected.primary_guest_id) continue;
+      if (rg.guest) list.push({ guest: rg.guest, primary: false });
     }
-    const content = rows.join("\r\n") + "\r\n";
-
-    // Download
-    const blob = new Blob([content], { type: "text/plain;charset=ascii" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `alloggiati_${exportDate.replaceAll("-", "")}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-
-    // Save record
-    await supabase.from("alloggiati_exports").insert({
-      export_date: exportDate, guest_count: rows.length, file_content: content,
+    if (list.length === 0) { toast.error("Nessun ospite registrato (effettua prima il check-in)"); return; }
+    const built = buildSchedineForReservation({
+      checkIn: selected.check_in,
+      permanenza: nightsBetween(selected.check_in, selected.check_out),
+      guests: list.map(({ guest, primary }) => ({
+        isPrimary: primary,
+        last_name: guest.last_name ?? "",
+        first_name: guest.first_name ?? "",
+        gender: (guest.gender as any) ?? "M",
+        birth_date: guest.birth_date ?? "",
+        birth_province: guest.birth_province ?? "EE",
+        birth_place_code: guest.birth_place ?? "",
+        citizenship_code: guest.citizenship ?? "",
+        document_type: guest.document_type,
+        document_number: guest.document_number,
+        document_issue_code: guest.document_issue_place ?? "",
+      })),
     });
-    await qc.invalidateQueries({ queryKey: ["alloggiati_exports"] });
-    toast.success(`File generato: ${rows.length} schedine`);
+    setPreview(built);
   };
 
-  const downloadOld = (content: string, date: string) => {
-    const blob = new Blob([content], { type: "text/plain;charset=ascii" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `alloggiati_${date.replaceAll("-", "")}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const doTestLogin = async () => {
+    setBusy("login");
+    try {
+      const r = await testLogin();
+      r.ok ? toast.success("Credenziali Alloggiati Web valide") : toast.error("Login non riuscito");
+      qc.invalidateQueries({ queryKey: ["alloggiati-status"] });
+    } catch (e: any) { toast.error(e?.message ?? "Errore"); }
+    finally { setBusy(null); }
   };
+
+  const doSync = async () => {
+    setBusy("sync");
+    try {
+      const r = await syncTabelle();
+      toast.success(`Tabelle sincronizzate: ${r.comuni} comuni, ${r.stati} stati`);
+    } catch (e: any) { toast.error(e?.message ?? "Sync fallita"); }
+    finally { setBusy(null); }
+  };
+
+  const doSend = async (dryRun: boolean) => {
+    if (!selected || !preview || preview.issues.length || preview.rows.length === 0) {
+      return toast.error("Risolvi prima gli errori nell'anteprima");
+    }
+    setBusy(dryRun ? "test" : "send");
+    try {
+      const r = await sendSchedine({ data: { reservationId: selected.id, schedine: preview.rows, dryRun } });
+      if (r.ok) {
+        toast.success(dryRun ? "Test riuscito: schedine valide" : "Schedine inviate al portale");
+        if (!dryRun) qc.invalidateQueries({ queryKey: ["alloggiati_exports"] });
+      } else {
+        toast.error(`Errore ${r.erroreNumero ?? ""}: ${r.erroreDettaglio ?? "controlla i dati"}`);
+      }
+    } catch (e: any) { toast.error(e?.message ?? "Invio fallito"); }
+    finally { setBusy(null); }
+  };
+
+  const configured = status.data?.configured;
 
   return (
     <div className="space-y-6">
       <div className="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
-        <h2 className="mb-1 text-base font-semibold">Comunicazione Alloggiati Web</h2>
-        <p className="mb-4 text-sm text-muted-foreground">
-          Genera il file .txt da caricare sul Portale Alloggiati della Polizia di Stato. Va trasmesso entro 24 ore dall'arrivo.
-        </p>
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="space-y-1.5">
-            <Label>Data arrivi</Label>
-            <Input type="date" value={exportDate} onChange={(e) => setExportDate(e.target.value)} />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold">Alloggiati Web — Polizia di Stato</h2>
+            <p className="text-xs text-muted-foreground">
+              Trasmissione diretta delle schedine entro 24h dall'arrivo (servizio SOAP ufficiale).
+            </p>
           </div>
-          <Button onClick={generate}><Download className="mr-1 h-4 w-4" /> Genera file</Button>
-          <div className="text-sm text-muted-foreground">{arrivals.length} arrivi · {missingData.length} con dati incompleti</div>
+          <div className="flex items-center gap-2">
+            {status.isLoading ? (
+              <span className="text-xs text-muted-foreground"><Loader2 className="inline h-3 w-3 animate-spin" /> verifica…</span>
+            ) : configured ? (
+              <span className="inline-flex items-center gap-1 rounded-md bg-success/10 px-2 py-1 text-xs text-success">
+                <ShieldCheck className="h-3.5 w-3.5" /> Credenziali presenti
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-md bg-warning/10 px-2 py-1 text-xs text-warning">
+                <AlertTriangle className="h-3.5 w-3.5" /> Credenziali mancanti
+              </span>
+            )}
+          </div>
+        </div>
+        {!configured && (
+          <div className="mt-3 rounded-md border border-warning/40 bg-warning/5 p-3 text-xs text-warning-foreground">
+            Aggiungi i 3 segreti dalle Impostazioni → Segreti del progetto: <code>ALLOGGIATI_USERNAME</code>, <code>ALLOGGIATI_PASSWORD</code>, <code>ALLOGGIATI_WSKEY</code>. Le riceverai dalla Questura una volta abilitato l'accesso al portale.
+          </div>
+        )}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" disabled={!configured || busy === "login"} onClick={doTestLogin}>
+            {busy === "login" ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="mr-1 h-3.5 w-3.5" />}
+            Test login
+          </Button>
+          <Button size="sm" variant="outline" disabled={!configured || busy === "sync"} onClick={doSync}>
+            {busy === "sync" ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1 h-3.5 w-3.5" />}
+            Sincronizza tabelle ministeriali
+          </Button>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
+        <h2 className="mb-3 text-base font-semibold">Finestra di prova</h2>
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex-1 min-w-[260px]">
+            <label className="mb-1 block text-xs text-muted-foreground">Prenotazione</label>
+            <select
+              value={selectedId}
+              onChange={(e) => { setSelectedId(e.target.value); setPreview(null); }}
+              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+            >
+              {eligible.length === 0 && <option value="">Nessuna prenotazione disponibile</option>}
+              {eligible.map((r: any) => (
+                <option key={r.id} value={r.id}>
+                  {r.code} · {r.primary_guest?.last_name ?? "?"} · {fmtDateShort(r.check_in)} → {fmtDateShort(r.check_out)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Button size="sm" variant="outline" onClick={buildPreview} disabled={!selected}>
+            <FileSearch className="mr-1 h-3.5 w-3.5" /> Genera anteprima
+          </Button>
         </div>
 
-        {arrivals.length > 0 && (
-          <div className="mt-4 space-y-1 border-t border-border pt-4">
-            {arrivals.map((r: any) => {
-              const g = r.primary_guest;
-              const missing = !g?.birth_date || !g?.document_number;
-              return (
-                <div key={r.id} className="flex items-center justify-between rounded px-2 py-1.5 text-sm hover:bg-muted/40">
-                  <span>{g.last_name} {g.first_name} · {r.code}</span>
-                  {missing ? (
-                    <span className="inline-flex items-center gap-1 text-xs text-warning"><AlertCircle className="h-3 w-3" /> Dati incompleti</span>
-                  ) : (
-                    <span className="text-xs text-success">✓ Pronto</span>
-                  )}
+        {preview && (
+          <div className="mt-4 space-y-3">
+            <div className="font-mono text-[10px] text-muted-foreground">
+              {/* Righello caratteri 1..168 */}
+              <div className="overflow-x-auto whitespace-pre">
+                {Array.from({ length: 17 }, (_, i) => `${String((i + 1) * 10).padStart(10, " ")}`).join("").slice(0, 168)}
+              </div>
+              <div className="overflow-x-auto whitespace-pre">{"1234567890".repeat(17).slice(0, 168)}</div>
+            </div>
+            <div className="space-y-1">
+              {preview.rows.map((row, i) => (
+                <div key={i} className="overflow-x-auto rounded bg-muted/30 px-2 py-1 font-mono text-[11px]">
+                  <span className="mr-2 text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="whitespace-pre">{row}</span>
+                  <span className="ml-2 text-muted-foreground">({row.length})</span>
                 </div>
-              );
-            })}
+              ))}
+            </div>
+            {preview.issues.length > 0 ? (
+              <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs">
+                <div className="mb-1 font-semibold text-destructive">Errori da risolvere prima dell'invio:</div>
+                <ul className="list-disc pl-4 space-y-0.5">
+                  {preview.issues.map((iss, idx) => (
+                    <li key={idx}>Ospite #{iss.index + 1}: {iss.issues.map((x: any) => x.message).join(", ")}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <div className="rounded-md border border-success/40 bg-success/5 p-3 text-xs text-success-foreground">
+                ✓ Tutte le {preview.rows.length} schedine sono formattate correttamente (168 caratteri).
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" disabled={!configured || busy !== null || preview.issues.length > 0} onClick={() => doSend(true)}>
+                {busy === "test" ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <FileSearch className="mr-1 h-3.5 w-3.5" />}
+                Test invio (non trasmette)
+              </Button>
+              <Button size="sm" disabled={!configured || busy !== null || preview.issues.length > 0} onClick={() => doSend(false)}>
+                {busy === "send" ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Send className="mr-1 h-3.5 w-3.5" />}
+                Invio reale al portale
+              </Button>
+            </div>
           </div>
         )}
       </div>
 
       <div className="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
-        <h2 className="mb-3 text-base font-semibold">Storico invii</h2>
+        <h2 className="mb-3 text-base font-semibold">Storico trasmissioni</h2>
         {exports.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nessun invio ancora generato.</p>
+          <p className="text-sm text-muted-foreground">Nessuna trasmissione registrata.</p>
         ) : (
           <div className="divide-y divide-border">
             {exports.map((e: any) => (
-              <div key={e.id} className="flex items-center justify-between py-3 text-sm">
-                <div className="flex items-center gap-3">
-                  <FileText className="h-4 w-4 text-muted-foreground" />
+              <div key={e.id} className="flex items-start justify-between py-3 text-sm">
+                <div className="flex items-start gap-2">
+                  {e.success ? <CheckCircle2 className="mt-0.5 h-4 w-4 text-success" /> : <XCircle className="mt-0.5 h-4 w-4 text-destructive" />}
                   <div>
-                    <div className="font-medium">{fmtDateShort(e.export_date)}</div>
-                    <div className="text-xs text-muted-foreground">{e.guest_count} schedine · creato {fmtDateShort(e.created_at)}</div>
+                    <div className="font-medium">{fmtDateShort(e.export_date)} · {e.guest_count} schedine</div>
+                    <div className="text-xs text-muted-foreground">{new Date(e.created_at).toLocaleString("it-IT")}</div>
+                    {e.error_detail && <div className="mt-1 text-xs text-destructive">{e.error_detail}</div>}
                   </div>
                 </div>
-                <Button size="sm" variant="outline" onClick={() => downloadOld(e.file_content, e.export_date)}>
-                  <Download className="mr-1 h-4 w-4" /> Scarica
-                </Button>
+                <span className={`rounded px-2 py-0.5 text-[11px] ${e.success ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"}`}>
+                  {e.success ? "OK" : "Errore"}
+                </span>
               </div>
             ))}
           </div>

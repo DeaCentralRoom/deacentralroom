@@ -1,7 +1,7 @@
 import { Link, Outlet, useRouter, useRouterState } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import {
-  LayoutDashboard, CalendarDays, BookOpen, Users, Sparkles, CreditCard,
+  LayoutDashboard, CalendarDays, BookOpen, Sparkles, CreditCard,
   FileText, Receipt, Settings, LogOut, Menu, X, BarChart3, Link2, FileSignature, Tag,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,7 +15,6 @@ const nav = [
   { to: "/availability", label: "Disponibilità & Tariffe", icon: Tag },
   { to: "/reservations", label: "Prenotazioni", icon: BookOpen },
   { to: "/quotes", label: "Preventivi", icon: FileSignature },
-  { to: "/guests", label: "Ospiti", icon: Users },
   { to: "/housekeeping", label: "Pulizie", icon: Sparkles },
   { to: "/payments", label: "Pagamenti", icon: CreditCard },
   { to: "/statistics", label: "Statistiche", icon: BarChart3 },

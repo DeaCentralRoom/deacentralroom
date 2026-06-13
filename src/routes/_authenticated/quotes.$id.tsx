@@ -9,6 +9,7 @@ import { Printer, Send, CheckCircle2, XCircle, ArrowRight, MessageCircle, Copy }
 import { propertyQuery } from "@/lib/queries";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { sendEmailFn } from "@/lib/email.functions";
+import { brandedEmail, textToHtml } from "@/lib/email-branded";
 
 export const Route = createFileRoute("/_authenticated/quotes/$id")({
   component: QuoteDetail,
@@ -63,7 +64,23 @@ function QuoteDetail() {
 
   const continueToReservation = () => {
     setAcceptDialog(false);
-    navigate({ to: "/reservations/new", search: { check_in: q.check_in, check_out: q.check_out, room: q.room_id } as any });
+    navigate({
+      to: "/reservations/new",
+      search: {
+        check_in: q.check_in,
+        check_out: q.check_out,
+        room: q.room_id,
+        adults: q.adults,
+        children: q.children,
+        total: q.total_amount,
+        tax: q.tourist_tax,
+        guest_name: q.guest_name,
+        guest_email: q.guest_email ?? undefined,
+        guest_phone: q.guest_phone ?? undefined,
+        language: (q as any).language,
+        quote_id: q.id,
+      } as any,
+    });
   };
 
   const convert = async () => {
@@ -154,10 +171,16 @@ function QuoteDetail() {
       ? `Quote ${q.code} — ${propName}`
       : `Preventivo ${q.code} — ${propName}`;
     const body = lang === "en"
-      ? `Dear ${q.guest_name},\n\nplease find your quote below:\n\n• Stay: ${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} (${q.nights} nights)\n• Guests: ${q.adults} adults${q.children ? ` + ${q.children} children` : ""}\n• Total: ${fmtMoney(q.total_amount)}\n${q.valid_until ? `\nValid until ${fmtDate(q.valid_until)}.\n` : ""}\nKind regards,\n${propName}`
-      : `Gentile ${q.guest_name},\n\nle inviamo il preventivo richiesto:\n\n• Soggiorno: ${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} (${q.nights} notti)\n• Ospiti: ${q.adults} adulti${q.children ? ` + ${q.children} bambini` : ""}\n• Totale: ${fmtMoney(q.total_amount)}\n${q.valid_until ? `\nValido fino al ${fmtDate(q.valid_until)}.\n` : ""}\nCordiali saluti,\n${propName}`;
+      ? `Dear ${q.guest_name},\n\nplease find your quote below:\n\n• Stay: ${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} (${q.nights} nights)\n• Guests: ${q.adults} adults${q.children ? ` + ${q.children} children` : ""}\n• Total: ${fmtMoney(q.total_amount)}\n${q.valid_until ? `\nValid until ${fmtDate(q.valid_until)}.` : ""}\n\nKind regards,\n${propName}`
+      : `Gentile ${q.guest_name},\n\nle inviamo il preventivo richiesto:\n\n• Soggiorno: ${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} (${q.nights} notti)\n• Ospiti: ${q.adults} adulti${q.children ? ` + ${q.children} bambini` : ""}\n• Totale: ${fmtMoney(q.total_amount)}\n${q.valid_until ? `\nValido fino al ${fmtDate(q.valid_until)}.` : ""}\n\nCordiali saluti,\n${propName}`;
+    const html = brandedEmail({
+      title: lang === "en" ? `Your quote ${q.code}` : `Il suo preventivo ${q.code}`,
+      preheader: lang === "en" ? `Total ${fmtMoney(q.total_amount)} · ${q.nights} nights` : `Totale ${fmtMoney(q.total_amount)} · ${q.nights} notti`,
+      body: textToHtml(body),
+      origin: window.location.origin,
+    });
     try {
-      await sendEmailFn({ data: { to: q.guest_email, subject, text: body } });
+      await sendEmailFn({ data: { to: q.guest_email, subject, text: body, html } });
       toast.success("Email inviata");
       if (q.status === "draft") await setStatus("sent");
     } catch (e: any) {
@@ -220,7 +243,6 @@ function QuoteDetail() {
         </div>
         <div className="rounded-lg bg-muted/30 p-4">
           <div className="flex justify-between"><span>{q.nights} × {fmtMoney(q.rate_per_night)}</span><span>{fmtMoney(Number(q.rate_per_night) * q.nights)}</span></div>
-          <div className="flex justify-between text-muted-foreground"><span>Tassa di soggiorno</span><span>{fmtMoney(q.tourist_tax)}</span></div>
           {Number(q.discount) > 0 && <div className="flex justify-between text-muted-foreground"><span>Sconto</span><span>−{fmtMoney(q.discount)}</span></div>}
           <div className="mt-2 flex justify-between border-t border-border pt-2 text-lg font-bold"><span>Totale</span><span>{fmtMoney(q.total_amount)}</span></div>
         </div>
