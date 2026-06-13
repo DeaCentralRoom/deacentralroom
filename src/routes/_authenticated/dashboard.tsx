@@ -31,11 +31,12 @@ function Dashboard() {
 
   // Pulizia automatica ospiti scaduti (RPC): rimuove chi non è in prenotazioni attive/future
   useEffect(() => {
-    supabase.rpc("cleanup_expired_guests").then(({ data }) => {
-      if (typeof data === "number" && data > 0) {
-        console.info(`[guests] Rimossi ${data} ospiti scaduti`);
-      }
-    }).catch(() => {});
+    (async () => {
+      try {
+        const { data } = await supabase.rpc("cleanup_expired_guests");
+        if (typeof data === "number" && data > 0) console.info(`[guests] Rimossi ${data} ospiti scaduti`);
+      } catch {}
+    })();
   }, []);
 
   const today = new Date().toISOString().slice(0, 10);
