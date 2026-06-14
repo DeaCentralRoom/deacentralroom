@@ -39,7 +39,10 @@ function Dashboard() {
     })();
   }, []);
 
-  const today = new Date().toISOString().slice(0, 10);
+  // Data locale (Europe/Rome): evita disallineamenti con UTC che farebbero
+  // sparire i check-in dalla dashboard nelle prime ore del mattino.
+  const _now = new Date();
+  const today = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, "0")}-${String(_now.getDate()).padStart(2, "0")}`;
   const monthStart = today.slice(0, 7) + "-01";
 
   const checkInsToday = reservations.filter((r) => r.check_in === today);

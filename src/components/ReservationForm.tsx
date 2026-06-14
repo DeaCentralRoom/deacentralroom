@@ -56,8 +56,9 @@ export function ReservationForm({ initial, onSaved }: { initial?: any; onSaved?:
     if (!autoPrice) return;
     if (!form.check_in || !form.check_out) return;
     if (nightsBetween(form.check_in, form.check_out) <= 0) return;
-    computeStayPrice(form.check_in, form.check_out).then(({ total }) => {
-      setForm((f) => ({ ...f, total_amount: total }));
+    const guests = Number(form.adults || 0) + Number(form.children || 0);
+    computeStayPrice(form.check_in, form.check_out, guests).then(({ total }) => {
+      setForm((f) => ({ ...f, total_amount: Number(total.toFixed(2)) }));
     }).catch(() => {});
   }, [form.check_in, form.check_out, form.adults, form.children, autoPrice]);
 
