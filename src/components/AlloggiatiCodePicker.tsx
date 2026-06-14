@@ -38,14 +38,15 @@ export function AlloggiatiCodePicker({
   useEffect(() => {
     let cancelled = false;
     if (!value) { setLabel(""); return; }
-    const table = kind === "comuni" ? "alloggiati_comuni" : "alloggiati_stati";
-    supabase.from(table).select("codice,nome,provincia").eq("codice", value).maybeSingle()
-      .then(({ data }) => {
-        if (cancelled || !data) return;
-        setLabel(kind === "comuni" && (data as any).provincia
-          ? `${data.nome} (${(data as any).provincia})`
-          : data.nome);
-      });
+    (async () => {
+      if (kind === "comuni") {
+        const { data } = await supabase.from("alloggiati_comuni").select("codice,nome,provincia").eq("codice", value).maybeSingle();
+        if (!cancelled && data) setLabel(data.provincia ? `${data.nome} (${data.provincia})` : data.nome);
+      } else {
+        const { data } = await supabase.from("alloggiati_stati").select("codice,nome").eq("codice", value).maybeSingle();
+        if (!cancelled && data) setLabel(data.nome);
+      }
+    })();
     return () => { cancelled = true; };
   }, [value, kind]);
 
@@ -56,10 +57,13 @@ export function AlloggiatiCodePicker({
     if (q.length < 2) { setResults([]); return; }
     setLoading(true);
     const handle = setTimeout(async () => {
-      const table = kind === "comuni" ? "alloggiati_comuni" : "alloggiati_stati";
-      const sel = kind === "comuni" ? "codice,nome,provincia" : "codice,nome";
-      const { data } = await supabase.from(table).select(sel).ilike("nome", `${q}%`).limit(20);
-      setResults((data as any) ?? []);
+      if (kind === "comuni") {
+        const { data } = await supabase.from("alloggiati_comuni").select("codice,nome,provincia").ilike("nome", `${q}%`).limit(20);
+        setResults((data ?? []) as Array<{ codice: string; nome: string; provincia?: string }>);
+      } else {
+        const { data } = await supabase.from("alloggiati_stati").select("codice,nome").ilike("nome", `${q}%`).limit(20);
+        setResults((data ?? []) as Array<{ codice: string; nome: string }>);
+      }
       setLoading(false);
     }, 200);
     return () => clearTimeout(handle);
