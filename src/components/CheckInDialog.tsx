@@ -63,14 +63,15 @@ export function CheckInDialog({ reservationId, open, onOpenChange, onDone }: {
             last_name: g.last_name ?? "",
             first_name: g.first_name ?? "",
             gender: (g.gender as any) ?? "M",
-            birth_country: g.birth_country ?? "IT",
+            birth_country: g.birth_country ?? ITALY_STATO_CODE,
             birth_place: g.birth_place ?? "",
             birth_date: g.birth_date ? formatDMY(g.birth_date) : "",
-            document_issue_country: g.document_issue_country ?? "IT",
+            birth_province: g.birth_province ?? "",
+            document_issue_country: g.document_issue_country ?? ITALY_STATO_CODE,
             document_issue_place: g.document_issue_place ?? "",
             document_number: g.document_number ?? "",
-            document_type: g.document_type ?? "IDENT_CARD",
-            citizenship: g.citizenship ?? "IT",
+            document_type: g.document_type ?? "IDENT",
+            citizenship: g.citizenship ?? ITALY_STATO_CODE,
           };
         }
         setGuests(initial);
@@ -108,6 +109,7 @@ export function CheckInDialog({ reservationId, open, onOpenChange, onDone }: {
         guests.map(g => ({
           first_name: g.first_name, last_name: g.last_name, gender: g.gender,
           birth_country: g.birth_country, birth_place: g.birth_place, birth_date: parseDMY(g.birth_date)!,
+          birth_province: g.birth_province || (g.birth_country === ITALY_STATO_CODE ? "" : "EE"),
           document_issue_country: g.document_issue_country, document_issue_place: g.document_issue_place,
           document_number: g.document_number, document_type: g.document_type, citizenship: g.citizenship,
         }))
