@@ -174,19 +174,74 @@ export function CheckInDialog({ reservationId, open, onOpenChange, onDone }: {
                     maxLength={10}
                   />
                 </F>
-                <F label="Nazione di nascita *"><Input value={g.birth_country} onChange={e => setField(i, "birth_country", e.target.value.toUpperCase())} maxLength={3} /></F>
-                <F label="Comune di nascita"><Input value={g.birth_place} onChange={e => setField(i, "birth_place", e.target.value)} /></F>
-                <F label="Cittadinanza (paese) *"><Input value={g.citizenship} onChange={e => setField(i, "citizenship", e.target.value.toUpperCase())} maxLength={3} /></F>
+                <F label="Stato di nascita *">
+                  <AlloggiatiCodePicker
+                    kind="stati"
+                    value={g.birth_country}
+                    onChange={(code) => {
+                      setField(i, "birth_country", code);
+                      if (code !== ITALY_STATO_CODE) {
+                        setField(i, "birth_place", "");
+                        setField(i, "birth_province", "EE");
+                      } else {
+                        setField(i, "birth_province", "");
+                      }
+                    }}
+                  />
+                </F>
+                {g.birth_country === ITALY_STATO_CODE ? (
+                  <F label="Comune di nascita *">
+                    <AlloggiatiCodePicker
+                      kind="comuni"
+                      value={g.birth_place}
+                      onChange={(code) => setField(i, "birth_place", code)}
+                      onPick={(row) => { if (row.provincia) setField(i, "birth_province", row.provincia); }}
+                    />
+                  </F>
+                ) : (
+                  <F label="Comune (non richiesto)">
+                    <Input value="" disabled placeholder="Solo per nati in Italia" />
+                  </F>
+                )}
+                <F label="Cittadinanza *">
+                  <AlloggiatiCodePicker
+                    kind="stati"
+                    value={g.citizenship}
+                    onChange={(code) => setField(i, "citizenship", code)}
+                  />
+                </F>
                 <F label="Tipo documento">
                   <select value={g.document_type} onChange={e => setField(i, "document_type", e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
-                    <option value="IDENT_CARD">Carta di identità</option>
-                    <option value="PASSPORT">Passaporto</option>
-                    <option value="DRIVING_LICENSE">Patente</option>
+                    <option value="IDENT">Carta di identità</option>
+                    <option value="IDELE">Carta di identità elettronica</option>
+                    <option value="PASOR">Passaporto ordinario</option>
+                    <option value="PATEN">Patente di guida</option>
                   </select>
                 </F>
                 <F label="Numero documento *"><Input value={g.document_number} onChange={e => setField(i, "document_number", e.target.value.toUpperCase())} /></F>
-                <F label="Nazione documento"><Input value={g.document_issue_country} onChange={e => setField(i, "document_issue_country", e.target.value.toUpperCase())} maxLength={3} /></F>
-                <F label="Comune documento"><Input value={g.document_issue_place} onChange={e => setField(i, "document_issue_place", e.target.value)} /></F>
+                <F label="Stato di rilascio documento *">
+                  <AlloggiatiCodePicker
+                    kind="stati"
+                    value={g.document_issue_country}
+                    onChange={(code) => {
+                      setField(i, "document_issue_country", code);
+                      if (code !== ITALY_STATO_CODE) setField(i, "document_issue_place", "");
+                    }}
+                  />
+                </F>
+                {g.document_issue_country === ITALY_STATO_CODE ? (
+                  <F label="Comune di rilascio *">
+                    <AlloggiatiCodePicker
+                      kind="comuni"
+                      value={g.document_issue_place}
+                      onChange={(code) => setField(i, "document_issue_place", code)}
+                    />
+                  </F>
+                ) : (
+                  <F label="Comune di rilascio">
+                    <Input value="" disabled placeholder="Solo per documenti italiani" />
+                  </F>
+                )}
                 <F label="Occupante posto letto">
                   <label className="inline-flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={g.bed_occupant} onChange={e => setField(i, "bed_occupant", e.target.checked)} />
