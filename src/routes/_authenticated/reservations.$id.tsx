@@ -183,7 +183,7 @@ function ReservationDetail() {
                   `Gentile ${g.first_name},\n\nLa confermiamo la sua prenotazione presso DEA Central Room.\n\n` +
                     `Codice: ${r.code}\nCheck-in: ${fmtDateShort(r.check_in)} (dalle 14:00)\nCheck-out: ${fmtDateShort(r.check_out)} (entro le 10:00)\n` +
                     `Notti: ${nightsBetween(r.check_in, r.check_out)}\nOspiti: ${r.adults} adulti${r.children ? ` + ${r.children} bambini` : ""}\n` +
-                    `Totale: ${fmtMoney(Number(r.total_amount) + Number(r.tourist_tax))}\n\n` +
+                    `Totale: ${fmtMoney(Number(r.total_amount))}\n\n` +
                     `Indirizzo: Via Antonio Luise 18, 80059 Torre del Greco (NA)\n\nA presto!\nDEA Central Room`,
                 );
                 window.location.href = `mailto:${g.email}?subject=${subj}&body=${body}`;
