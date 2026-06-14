@@ -16,6 +16,7 @@ import { Users, FileText } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { alloggiatiSendFn } from "@/lib/alloggiati/alloggiati.functions";
 import { buildSchedineForReservation } from "@/lib/alloggiati/record";
+import { ITALY_STATO_CODE } from "@/components/AlloggiatiCodePicker";
 
 export const Route = createFileRoute("/_authenticated/reservations/$id")({
   component: ReservationDetail,
@@ -130,12 +131,14 @@ function ReservationDetail() {
         first_name: guest.first_name ?? "",
         gender: (guest.gender as any) ?? "M",
         birth_date: guest.birth_date ?? "",
-        birth_province: guest.birth_province ?? "EE",
-        birth_place_code: guest.birth_place ?? "",
+        birth_province: guest.birth_province || (guest.birth_country === ITALY_STATO_CODE ? "" : "EE"),
+        birth_place_code: guest.birth_country === ITALY_STATO_CODE ? (guest.birth_place ?? "") : (guest.birth_country ?? ""),
         citizenship_code: guest.citizenship ?? "",
         document_type: guest.document_type,
         document_number: guest.document_number,
-        document_issue_code: guest.document_issue_place ?? "",
+        document_issue_code: guest.document_issue_country === ITALY_STATO_CODE
+          ? (guest.document_issue_place ?? "")
+          : (guest.document_issue_country ?? ""),
       })),
     });
     if (built.issues.length) {
