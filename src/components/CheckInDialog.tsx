@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { NumberStepper } from "@/components/NumberStepper";
 import { toast } from "sonner";
 import { maskDMY, parseDMY, formatDMY } from "@/lib/alloggiati/padding";
+import { AlloggiatiCodePicker, ITALY_STATO_CODE } from "@/components/AlloggiatiCodePicker";
 
 type GuestRow = {
   last_name: string;
@@ -16,6 +17,8 @@ type GuestRow = {
   birth_place: string;
   /** Display GG/MM/AAAA. Convertita in ISO al salvataggio. */
   birth_date: string;
+  /** Sigla provincia (2 lett.) per nati in Italia, "EE" per esteri. Auto da comune. */
+  birth_province: string;
   document_issue_country: string;
   document_issue_place: string;
   document_number: string;
@@ -27,10 +30,11 @@ type GuestRow = {
 function emptyGuest(): GuestRow {
   return {
     last_name: "", first_name: "", gender: "M",
-    birth_country: "IT", birth_place: "", birth_date: "",
-    document_issue_country: "IT", document_issue_place: "",
-    document_number: "", document_type: "IDENT_CARD",
-    citizenship: "IT", bed_occupant: true,
+    birth_country: ITALY_STATO_CODE, birth_place: "", birth_date: "",
+    birth_province: "",
+    document_issue_country: ITALY_STATO_CODE, document_issue_place: "",
+    document_number: "", document_type: "IDENT",
+    citizenship: ITALY_STATO_CODE, bed_occupant: true,
   };
 }
 
