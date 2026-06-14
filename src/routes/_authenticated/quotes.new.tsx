@@ -65,13 +65,14 @@ function NewQuote() {
 
   const nights = useMemo(() => Math.max(1, nightsBetween(f.check_in, f.check_out)), [f.check_in, f.check_out]);
 
-  // Auto-prezzo da rate_plans
+  // Auto-prezzo: ricalcola al cambio di date/ospiti
   useEffect(() => {
     if (!autoPrice) return;
-    computeStayPrice(f.check_in, f.check_out).then(({ ratePerNight }) => {
+    const guests = Number(f.adults || 0) + Number(f.children || 0);
+    computeStayPrice(f.check_in, f.check_out, guests).then(({ ratePerNight }) => {
       setF((s) => ({ ...s, rate_per_night: Number(ratePerNight.toFixed(2)) }));
     }).catch(() => {});
-  }, [f.check_in, f.check_out, autoPrice]);
+  }, [f.check_in, f.check_out, f.adults, f.children, autoPrice]);
 
   const subtotal = Number(f.rate_per_night) * nights;
   const taxAmount = useMemo(() => {

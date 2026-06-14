@@ -23,6 +23,8 @@ function SettingsPage() {
   const [form, setForm] = useState<any>(prop ?? {});
   const [accessCode, setAccessCode] = useState<string>(() => String(settings.access_code ?? "310211").replace(/^"|"$/g, ""));
   const [defaultPrice, setDefaultPrice] = useState<number>(() => Number(settings.default_price_per_night ?? 80));
+  const [baseOccupancy, setBaseOccupancy] = useState<number>(() => Number(settings.base_occupancy ?? 2));
+  const [extraPersonPrice, setExtraPersonPrice] = useState<number>(() => Number(settings.extra_person_price ?? 0));
 
   useEffect(() => { if (prop) setForm(prop); }, [prop]);
 
@@ -37,6 +39,8 @@ function SettingsPage() {
     await supabase.from("app_settings").upsert([
       { key: "access_code", value: accessCode },
       { key: "default_price_per_night", value: defaultPrice },
+      { key: "base_occupancy", value: baseOccupancy },
+      { key: "extra_person_price", value: extraPersonPrice },
     ], { onConflict: "key" });
     await qc.invalidateQueries({ queryKey: ["property"] });
     await qc.invalidateQueries({ queryKey: ["app_settings"] });
@@ -56,8 +60,14 @@ function SettingsPage() {
           <Fld label="Prezzo base €/notte (fallback)">
             <Input type="number" step="0.01" value={defaultPrice} onChange={(e) => setDefaultPrice(Number(e.target.value))} />
           </Fld>
+          <Fld label="Ospiti inclusi nel prezzo base">
+            <Input type="number" min={1} value={baseOccupancy} onChange={(e) => setBaseOccupancy(Number(e.target.value))} />
+          </Fld>
+          <Fld label="Sovrapprezzo €/notte per persona extra">
+            <Input type="number" step="0.01" value={extraPersonPrice} onChange={(e) => setExtraPersonPrice(Number(e.target.value))} />
+          </Fld>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">Il prezzo base si usa quando una data non rientra in nessun periodo della sezione Disponibilità &amp; Tariffe.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Il prezzo base si usa quando una data non rientra in nessun periodo della sezione Disponibilità &amp; Tariffe. Il sovrapprezzo si applica a ogni ospite oltre la soglia "ospiti inclusi" (adulti + bambini), per ogni notte.</p>
       </div>
 
       <div className="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
