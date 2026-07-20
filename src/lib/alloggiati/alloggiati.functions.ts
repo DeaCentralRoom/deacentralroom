@@ -118,5 +118,8 @@ export const alloggiatiSendFn = createServerFn({ method: "POST" })
       erroreNumero: result.erroreNumero,
       erroreDettaglio: result.erroreDettaglio,
       schedineNonValide: result.schedineNonValide,
+      raw: result.raw,
+      dryRun: data.dryRun,
+      inviate: data.schedine.length,
     };
   });
