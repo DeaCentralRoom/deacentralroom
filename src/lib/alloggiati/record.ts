@@ -12,26 +12,21 @@ export const needsDocument = (tipo: TipoAlloggiato) =>
 
 export type SchedinaInput = {
   tipo: TipoAlloggiato;
-  /** Data arrivo in formato ISO YYYY-MM-DD */
   dataArrivo: string;
-  /** Numero di notti (max 30 per tracciato) */
   permanenza: number;
   cognome: string;
   nome: string;
-  /** "M" o "F" */
   sesso: "M" | "F";
-  /** Data nascita in formato ISO YYYY-MM-DD */
   dataNascita: string;
   /** Sigla provincia (2 lett.) per nati in Italia, "EE" se estero */
   siglaProvinciaNascita: string;
-  /** Codice comune (italiani) o codice stato estero */
-  codiceLuogoNascita: string;
-  /** Codice stato cittadinanza */
+  /** Codice comune di nascita (solo italiani), stringa vuota per esteri */
+  codiceComuneNascita?: string;
+  /** Codice stato estero di nascita (solo esteri), stringa vuota per italiani */
+  codiceStatoNascita?: string;
   codiceCittadinanza: string;
-  /** Tipo documento (es. IDENT, PASOR, PATEN) */
   tipoDocumento?: string;
   numeroDocumento?: string;
-  /** Codice stato/comune di rilascio */
   luogoRilascioDocumento?: string;
 };
 
@@ -47,7 +42,9 @@ export function buildSchedinaRow(input: SchedinaInput): { row: string; issues: V
   if (input.sesso !== "M" && input.sesso !== "F") issues.push({ field: "sesso", message: "Sesso deve essere M o F" });
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dataNascita)) issues.push({ field: "dataNascita", message: "Data nascita non valida" });
   if (!input.codiceCittadinanza) issues.push({ field: "codiceCittadinanza", message: "Cittadinanza obbligatoria" });
-  if (!input.codiceLuogoNascita) issues.push({ field: "codiceLuogoNascita", message: "Luogo di nascita obbligatorio" });
+  if (!input.codiceComuneNascita && !input.codiceStatoNascita) {
+    issues.push({ field: "codiceComuneNascita", message: "Luogo di nascita obbligatorio (comune o stato)" });
+  }
   if (input.permanenza < 1 || input.permanenza > 30) issues.push({ field: "permanenza", message: "Permanenza tra 1 e 30 notti" });
 
   if (needsDocument(input.tipo)) {
@@ -60,21 +57,25 @@ export function buildSchedinaRow(input: SchedinaInput): { row: string; issues: V
   const documentoNumero = needsDocument(input.tipo) ? rightPad(asciiUpper(input.numeroDocumento), 20) : " ".repeat(20);
   const documentoLuogo = needsDocument(input.tipo) ? rightPad(input.luogoRilascioDocumento, 9) : " ".repeat(9);
 
+  // Tracciato ministeriale 168 caratteri:
+  //  2 Tipo | 10 DataArrivo | 2 Permanenza | 50 Cognome | 30 Nome | 1 Sesso |
+  // 10 DataNascita | 9 ComuneNascita | 2 ProvNascita | 9 StatoNascita |
+  //  9 Cittadinanza | 5 TipoDoc | 20 NumeroDoc | 9 LuogoRilascio
   const row =
-    rightPad(input.tipo, 2) +                                      // 2
-    rightPad(formatDMY(input.dataArrivo), 10) +                    // 10
-    leftPadZeros(Math.max(1, Math.min(30, input.permanenza)), 2) + // 2
-    rightPad(asciiUpper(input.cognome), 50) +                      // 50
-    rightPad(asciiUpper(input.nome), 50) +                         // 50
-    rightPad(input.sesso, 1) +                                     // 1
-    rightPad(formatDMY(input.dataNascita), 10) +                   // 10
-    rightPad(input.siglaProvinciaNascita || "EE", 2) +             // 2
-    rightPad(input.codiceLuogoNascita, 9) +                        // 9
-    rightPad(input.codiceCittadinanza, 9) +                        // 9
-    documentoTipo +                                                // 5
-    documentoNumero +                                              // 20
-    documentoLuogo;                                                // 9
-  // Totale = 168
+    rightPad(input.tipo, 2) +
+    rightPad(formatDMY(input.dataArrivo), 10) +
+    leftPadZeros(Math.max(1, Math.min(30, input.permanenza)), 2) +
+    rightPad(asciiUpper(input.cognome), 50) +
+    rightPad(asciiUpper(input.nome), 30) +
+    rightPad(input.sesso, 1) +
+    rightPad(formatDMY(input.dataNascita), 10) +
+    rightPad(input.codiceComuneNascita ?? "", 9) +
+    rightPad(input.siglaProvinciaNascita || "EE", 2) +
+    rightPad(input.codiceStatoNascita ?? "", 9) +
+    rightPad(input.codiceCittadinanza, 9) +
+    documentoTipo +
+    documentoNumero +
+    documentoLuogo;
 
   if (row.length !== 168) issues.push({ field: "length", message: `Lunghezza ${row.length}, attesa 168` });
 
@@ -119,7 +120,8 @@ export function buildSchedineForReservation(args: {
       sesso: g.gender,
       dataNascita: g.birth_date,
       siglaProvinciaNascita: g.birth_province,
-      codiceLuogoNascita: g.birth_place_code,
+      codiceComuneNascita: g.birth_province && g.birth_province !== "EE" ? g.birth_place_code : "",
+      codiceStatoNascita: !g.birth_province || g.birth_province === "EE" ? g.birth_place_code : "",
       codiceCittadinanza: g.citizenship_code,
       tipoDocumento: g.document_type,
       numeroDocumento: g.document_number,
