@@ -7,7 +7,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { fmtDateShort, nightsBetween } from "@/lib/date-utils";
-import { CheckCircle2, XCircle, RefreshCw, Send, FileSearch, AlertTriangle, ShieldCheck, Loader2 } from "lucide-react";
+import { CheckCircle2, XCircle, RefreshCw, Send, FileSearch, AlertTriangle, ShieldCheck, Loader2, Copy, ChevronDown, ChevronUp } from "lucide-react";
 import {
   alloggiatiStatusFn,
   alloggiatiTestLoginFn,
@@ -50,6 +50,8 @@ function AlloggiatiPage() {
   const selected = eligible.find((r: any) => r.id === selectedId);
 
   const [preview, setPreview] = useState<{ rows: string[]; issues: any[] } | null>(null);
+  const [lastResponse, setLastResponse] = useState<any>(null);
+  const [showRaw, setShowRaw] = useState(false);
 
   const buildPreview = async () => {
     if (!selected) return;
@@ -110,8 +112,10 @@ function AlloggiatiPage() {
       return toast.error("Risolvi prima gli errori nell'anteprima");
     }
     setBusy(dryRun ? "test" : "send");
+    setLastResponse(null);
     try {
       const r = await sendSchedine({ data: { reservationId: selected.id, schedine: preview.rows, dryRun } });
+      setLastResponse(r);
       if (r.ok) {
         toast.success(dryRun ? "Test riuscito: schedine valide" : "Schedine inviate al portale");
         if (!dryRun) qc.invalidateQueries({ queryKey: ["alloggiati_exports"] });
@@ -120,6 +124,12 @@ function AlloggiatiPage() {
       }
     } catch (e: any) { toast.error(e?.message ?? "Invio fallito"); }
     finally { setBusy(null); }
+  };
+
+  const copyRaw = async () => {
+    if (!lastResponse?.raw) return;
+    await navigator.clipboard.writeText(lastResponse.raw);
+    toast.success("XML copiato negli appunti");
   };
 
   const configured = status.data?.configured;
@@ -223,13 +233,73 @@ function AlloggiatiPage() {
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" disabled={!configured || busy !== null || preview.issues.length > 0} onClick={() => doSend(true)}>
                 {busy === "test" ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <FileSearch className="mr-1 h-3.5 w-3.5" />}
-                Test invio (non trasmette)
+                Test invio SOAP (non trasmette)
               </Button>
               <Button size="sm" disabled={!configured || busy !== null || preview.issues.length > 0} onClick={() => doSend(false)}>
                 {busy === "send" ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Send className="mr-1 h-3.5 w-3.5" />}
                 Invio reale al portale
               </Button>
             </div>
+
+            {lastResponse && (
+              <div className={`mt-4 rounded-lg border p-4 ${lastResponse.ok ? "border-success/40 bg-success/5" : "border-destructive/40 bg-destructive/5"}`}>
+                <div className="mb-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    {lastResponse.ok ? <CheckCircle2 className="h-4 w-4 text-success" /> : <XCircle className="h-4 w-4 text-destructive" />}
+                    <span className="text-sm font-semibold">
+                      Risposta ministeriale — {lastResponse.dryRun ? "Test" : "Invio reale"} · {lastResponse.ok ? "OK" : "ERRORE"}
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-muted-foreground">{lastResponse.inviate} schedine trasmesse</span>
+                </div>
+
+                <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+                  <div>
+                    <dt className="text-muted-foreground">Codice errore</dt>
+                    <dd className="font-mono">{lastResponse.erroreNumero ?? "—"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Dettaglio</dt>
+                    <dd className="font-mono break-words">{lastResponse.erroreDettaglio ?? "Nessun dettaglio"}</dd>
+                  </div>
+                </dl>
+
+                <div className="mt-3">
+                  <div className="mb-1 text-xs font-semibold">Esito per riga</div>
+                  <div className="space-y-1">
+                    {preview.rows.map((row, i) => {
+                      const invalid = (lastResponse.schedineNonValide ?? []).some((s: string) => s && s.trim() && row.startsWith(s.trim().slice(0, 40)));
+                      const ok = lastResponse.ok || !invalid;
+                      return (
+                        <div key={i} className="flex items-center gap-2 rounded bg-background/50 px-2 py-1 text-[11px]">
+                          {ok ? <CheckCircle2 className="h-3.5 w-3.5 text-success shrink-0" /> : <XCircle className="h-3.5 w-3.5 text-destructive shrink-0" />}
+                          <span className="font-mono text-muted-foreground">#{String(i + 1).padStart(2, "0")}</span>
+                          <span className="truncate font-mono">{row.slice(0, 60)}…</span>
+                          <span className={`ml-auto rounded px-1.5 py-0.5 ${ok ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"}`}>
+                            {ok ? "valida" : "scartata"}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="mt-3 flex items-center gap-2">
+                  <Button size="sm" variant="outline" onClick={() => setShowRaw(v => !v)}>
+                    {showRaw ? <ChevronUp className="mr-1 h-3.5 w-3.5" /> : <ChevronDown className="mr-1 h-3.5 w-3.5" />}
+                    {showRaw ? "Nascondi" : "Mostra"} XML grezzo
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={copyRaw}>
+                    <Copy className="mr-1 h-3.5 w-3.5" /> Copia XML
+                  </Button>
+                </div>
+                {showRaw && (
+                  <pre className="mt-2 max-h-80 overflow-auto rounded bg-muted/40 p-2 font-mono text-[10px] leading-tight">
+{lastResponse.raw ?? "(nessun XML)"}
+                  </pre>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
