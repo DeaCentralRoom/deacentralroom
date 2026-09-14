@@ -10,44 +10,48 @@ const emailSchema = z.object({
 });
 
 /**
- * Invia email tramite Resend Gateway.
- * From: "DEA Central Room <onboarding@resend.dev>" (mittente Resend di default)
- * Reply-To: dea-central-room@libero.it (per ricevere risposte sulla casella reale)
- *
- * Per usare mittente personalizzato come dea-central-room@libero.it serve verificare
- * un dominio in Resend (resend.com/domains). Il sistema è già pronto: cambiare le
- * costanti FROM / FROM_NAME una volta verificato il dominio.
+ * Invio email tramite Brevo (gateway Lovable).
+ * Mittente: dea-central-room@libero.it — deve essere verificato in Brevo
+ * (Senders & IP > Senders > Add a sender, poi confermare la mail ricevuta su Libero).
  */
+const FROM_NAME = "DEA Central Room";
+const FROM_EMAIL = "dea-central-room@libero.it";
+const REPLY_TO = "dea-central-room@libero.it";
+
 export const sendEmailFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => emailSchema.parse(input))
   .handler(async ({ data }) => {
-    const apiKey = process.env.RESEND_API_KEY;
+    const connectionKey = process.env.BREVO_API_KEY;
     const lovableKey = process.env.LOVABLE_API_KEY;
-    if (!apiKey || !lovableKey) throw new Error("Email non configurata");
+    if (!connectionKey || !lovableKey) throw new Error("Email non configurata");
 
-    const REPLY_TO = "dea-central-room@libero.it";
-    const FROM = "DEA Central Room <onboarding@resend.dev>";
-
-    const res = await fetch("https://connector-gateway.lovable.dev/resend/emails", {
+    const res = await fetch("https://connector-gateway.lovable.dev/brevo/smtp/email", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${lovableKey}`,
-        "X-Connection-Api-Key": apiKey,
+        "X-Connection-Api-Key": connectionKey,
       },
       body: JSON.stringify({
-        from: FROM,
-        to: [data.to],
-        reply_to: REPLY_TO,
+        sender: { name: FROM_NAME, email: FROM_EMAIL },
+        to: [{ email: data.to }],
+        replyTo: { name: FROM_NAME, email: REPLY_TO },
         subject: data.subject,
-        text: data.text,
-        html: data.html ?? data.text.replace(/\n/g, "<br/>"),
+        textContent: data.text,
+        htmlContent: data.html ?? data.text.replace(/\n/g, "<br/>"),
       }),
     });
+
     if (!res.ok) {
       const body = await res.text();
-      throw new Error(`Invio fallito (${res.status}): ${body.slice(0, 200)}`);
+      console.error(`Brevo send failed [${res.status}]: ${body}`);
+      if (/sender|not valid|unrecognised|unrecognized/i.test(body)) {
+        throw new Error(
+          `L'indirizzo ${FROM_EMAIL} non risulta ancora verificato come mittente in Brevo. Aggiungilo in Brevo (Senders) e conferma la mail che ricevi su Libero, poi riprova.`,
+        );
+      }
+      throw new Error(`Invio fallito (${res.status}): ${body.slice(0, 300)}`);
     }
     return await res.json();
   });
