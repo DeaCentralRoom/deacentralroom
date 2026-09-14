@@ -10,7 +10,7 @@ import logoPrimary from "@/assets/logo-holidays-home.jpeg.asset.json";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Accedi — DEA Central Room" }] }),
+  head: () => ({ meta: [{ title: "Accedi — DEA Central Room Holidays Home" }] }),
   component: AuthPage,
 });
 
