@@ -181,18 +181,9 @@ function ReservationDetail() {
           {r.primary_guest?.email && r.primary_guest && (
             <Button
               variant="outline"
-              onClick={() => {
-                const g = r.primary_guest!;
-                const subj = encodeURIComponent(`Conferma prenotazione ${r.code} — DEA Central Room`);
-                const body = encodeURIComponent(
-                  `Gentile ${g.first_name},\n\nLa confermiamo la sua prenotazione presso DEA Central Room.\n\n` +
-                    `Codice: ${r.code}\nCheck-in: ${fmtDateShort(r.check_in)} (dalle 14:00)\nCheck-out: ${fmtDateShort(r.check_out)} (entro le 10:00)\n` +
-                    `Notti: ${nightsBetween(r.check_in, r.check_out)}\nOspiti: ${r.adults} adulti${r.children ? ` + ${r.children} bambini` : ""}\n` +
-                    `Totale: ${fmtMoney(Number(r.total_amount))}\n\n` +
-                    `Indirizzo: Via Antonio Luise 18, 80059 Torre del Greco (NA)\n\nA presto!\nDEA Central Room`,
-                );
-                window.location.href = `mailto:${g.email}?subject=${subj}&body=${body}`;
-              }}
+              title="Invia email di conferma"
+              disabled={emailBusy}
+              onClick={sendConfirmationEmail}
             ><Mail className="h-4 w-4" /></Button>
           )}
           <Button variant="outline" onClick={deleteReservation}><Trash2 className="h-4 w-4" /></Button>
