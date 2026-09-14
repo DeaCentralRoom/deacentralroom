@@ -32,6 +32,7 @@ function ReservationDetail() {
   const { data: property } = useSuspenseQuery(propertyQuery);
   const [guestsOpen, setGuestsOpen] = useState(false);
   const [alloggiatiBusy, setAlloggiatiBusy] = useState(false);
+  const [emailBusy, setEmailBusy] = useState(false);
   const sendAlloggiati = useServerFn(alloggiatiSendFn);
 
   const { data: r, isLoading } = useQuery({
