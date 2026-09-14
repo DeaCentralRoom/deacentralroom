@@ -158,6 +158,7 @@ function QuoteDetail() {
           </tbody>
         </table>
         ${q.notes ? `<div style="margin-top:20px"><div class="muted">Note</div><div>${q.notes}</div></div>` : ""}
+        <div class="muted" style="margin-top:16px;font-size:12px">Tassa di soggiorno esclusa dal totale.</div>
         <div class="muted" style="margin-top:40px;font-size:12px">Documento non fiscale. Preventivo soggetto a disponibilità al momento della conferma.</div>
         <script>window.print()</script>
       </body></html>`);
@@ -198,7 +199,8 @@ function QuoteDetail() {
     `Preventivo ${q.code} — ${(prop as any)?.name ?? "DEA Central Room"}\n\n` +
     `• Soggiorno: ${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} (${q.nights} notti)\n` +
     `• Ospiti: ${q.adults} adulti${q.children ? ` + ${q.children} bambini` : ""}\n` +
-    `• Totale: ${fmtMoney(q.total_amount)}` +
+    `• Totale: ${fmtMoney(q.total_amount)}\n` +
+    `• Tassa di soggiorno esclusa` +
     (q.valid_until ? `\n• Valido fino al ${fmtDate(q.valid_until)}` : "");
 
   const sendWhatsApp = () => {
