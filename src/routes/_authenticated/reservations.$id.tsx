@@ -17,6 +17,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { alloggiatiSendFn } from "@/lib/alloggiati/alloggiati.functions";
 import { buildSchedineForReservation } from "@/lib/alloggiati/record";
 import { ITALY_STATO_CODE } from "@/components/AlloggiatiCodePicker";
+import { sendEmailFn } from "@/lib/email.functions";
+import { brandedEmail, textToHtml } from "@/lib/email-branded";
 
 export const Route = createFileRoute("/_authenticated/reservations/$id")({
   component: ReservationDetail,
