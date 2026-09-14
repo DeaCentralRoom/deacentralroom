@@ -17,6 +17,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { alloggiatiSendFn } from "@/lib/alloggiati/alloggiati.functions";
 import { buildSchedineForReservation } from "@/lib/alloggiati/record";
 import { ITALY_STATO_CODE } from "@/components/AlloggiatiCodePicker";
+import { sendEmailFn } from "@/lib/email.functions";
+import { brandedEmail, textToHtml } from "@/lib/email-branded";
 
 export const Route = createFileRoute("/_authenticated/reservations/$id")({
   component: ReservationDetail,
@@ -30,6 +32,7 @@ function ReservationDetail() {
   const { data: property } = useSuspenseQuery(propertyQuery);
   const [guestsOpen, setGuestsOpen] = useState(false);
   const [alloggiatiBusy, setAlloggiatiBusy] = useState(false);
+  const [emailBusy, setEmailBusy] = useState(false);
   const sendAlloggiati = useServerFn(alloggiatiSendFn);
 
   const { data: r, isLoading } = useQuery({
@@ -160,6 +163,32 @@ function ReservationDetail() {
     }
   };
 
+  // Email di conferma inviata dal gestionale (Brevo), stesso mittente dei preventivi
+  const sendConfirmationEmail = async () => {
+    const g = r.primary_guest!;
+    setEmailBusy(true);
+    const body =
+      `Gentile ${g.first_name},\n\nle confermiamo la sua prenotazione presso DEA Central Room — Holidays Home.\n\n` +
+      `Codice: ${r.code}\nCheck-in: ${fmtDateShort(r.check_in)} (dalle 14:00)\nCheck-out: ${fmtDateShort(r.check_out)} (entro le 10:00)\n` +
+      `Notti: ${nightsBetween(r.check_in, r.check_out)}\nOspiti: ${r.adults} adulti${r.children ? ` + ${r.children} bambini` : ""}\n` +
+      `Totale: ${fmtMoney(Number(r.total_amount))}\n\n` +
+      `Indirizzo: Via Antonio Luise 18, 80059 Torre del Greco (NA)\n\nA presto!\nDEA Central Room`;
+    const html = brandedEmail({
+      title: `Conferma prenotazione ${r.code}`,
+      preheader: `Check-in ${fmtDateShort(r.check_in)} · ${nightsBetween(r.check_in, r.check_out)} notti`,
+      body: textToHtml(body),
+      origin: window.location.origin,
+    });
+    try {
+      await sendEmailFn({ data: { to: g.email, subject: `Conferma prenotazione ${r.code} — DEA Central Room`, text: body, html } });
+      toast.success("Email di conferma inviata");
+    } catch (e: any) {
+      toast.error(e?.message ?? "Invio email fallito");
+    } finally {
+      setEmailBusy(false);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -179,18 +208,9 @@ function ReservationDetail() {
           {r.primary_guest?.email && r.primary_guest && (
             <Button
               variant="outline"
-              onClick={() => {
-                const g = r.primary_guest!;
-                const subj = encodeURIComponent(`Conferma prenotazione ${r.code} — DEA Central Room`);
-                const body = encodeURIComponent(
-                  `Gentile ${g.first_name},\n\nLa confermiamo la sua prenotazione presso DEA Central Room.\n\n` +
-                    `Codice: ${r.code}\nCheck-in: ${fmtDateShort(r.check_in)} (dalle 14:00)\nCheck-out: ${fmtDateShort(r.check_out)} (entro le 10:00)\n` +
-                    `Notti: ${nightsBetween(r.check_in, r.check_out)}\nOspiti: ${r.adults} adulti${r.children ? ` + ${r.children} bambini` : ""}\n` +
-                    `Totale: ${fmtMoney(Number(r.total_amount))}\n\n` +
-                    `Indirizzo: Via Antonio Luise 18, 80059 Torre del Greco (NA)\n\nA presto!\nDEA Central Room`,
-                );
-                window.location.href = `mailto:${g.email}?subject=${subj}&body=${body}`;
-              }}
+              title="Invia email di conferma"
+              disabled={emailBusy}
+              onClick={sendConfirmationEmail}
             ><Mail className="h-4 w-4" /></Button>
           )}
           <Button variant="outline" onClick={deleteReservation}><Trash2 className="h-4 w-4" /></Button>
