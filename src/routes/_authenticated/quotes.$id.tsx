@@ -11,6 +11,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { sendEmailFn } from "@/lib/email.functions";
 import { brandedEmail, textToHtml } from "@/lib/email-branded";
 
+const ACCEPT_QUOTE_URL = "https://api.whatsapp.com/send/?phone=393394210699&text=Accetto+questo+preventivo.&type=phone_number&app_absent=0";
+
 export const Route = createFileRoute("/_authenticated/quotes/$id")({
   component: QuoteDetail,
 });
@@ -156,6 +158,7 @@ function QuoteDetail() {
           </tbody>
         </table>
         ${q.notes ? `<div style="margin-top:20px"><div class="muted">Note</div><div>${q.notes}</div></div>` : ""}
+        <div class="muted" style="margin-top:16px;font-size:12px">Tassa di soggiorno esclusa dal totale.</div>
         <div class="muted" style="margin-top:40px;font-size:12px">Documento non fiscale. Preventivo soggetto a disponibilità al momento della conferma.</div>
         <script>window.print()</script>
       </body></html>`);
@@ -171,12 +174,14 @@ function QuoteDetail() {
       ? `Quote ${q.code} — ${propName}`
       : `Preventivo ${q.code} — ${propName}`;
     const body = lang === "en"
-      ? `Dear ${q.guest_name},\n\nplease find your quote below:\n\n• Stay: ${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} (${q.nights} nights)\n• Guests: ${q.adults} adults${q.children ? ` + ${q.children} children` : ""}\n• Total: ${fmtMoney(q.total_amount)}\n${q.valid_until ? `\nValid until ${fmtDate(q.valid_until)}.` : ""}\n\nKind regards,\n${propName}`
-      : `Gentile ${q.guest_name},\n\nle inviamo il preventivo richiesto:\n\n• Soggiorno: ${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} (${q.nights} notti)\n• Ospiti: ${q.adults} adulti${q.children ? ` + ${q.children} bambini` : ""}\n• Totale: ${fmtMoney(q.total_amount)}\n${q.valid_until ? `\nValido fino al ${fmtDate(q.valid_until)}.` : ""}\n\nCordiali saluti,\n${propName}`;
+      ? `Dear ${q.guest_name},\n\nplease find your quote below:\n\n• Stay: ${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} (${q.nights} nights)\n• Guests: ${q.adults} adults${q.children ? ` + ${q.children} children` : ""}\n• Total: ${fmtMoney(q.total_amount)}\n• Tourist tax: excluded from the quoted total\n${q.valid_until ? `\nValid until ${fmtDate(q.valid_until)}.` : ""}\n\nKind regards,\n${propName}`
+      : `Gentile ${q.guest_name},\n\nle inviamo il preventivo richiesto:\n\n• Soggiorno: ${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} (${q.nights} notti)\n• Ospiti: ${q.adults} adulti${q.children ? ` + ${q.children} bambini` : ""}\n• Totale: ${fmtMoney(q.total_amount)}\n• Tassa di soggiorno: esclusa dal totale del preventivo\n${q.valid_until ? `\nValido fino al ${fmtDate(q.valid_until)}.` : ""}\n\nCordiali saluti,\n${propName}`;
     const html = brandedEmail({
       title: lang === "en" ? `Your quote ${q.code}` : `Il suo preventivo ${q.code}`,
       preheader: lang === "en" ? `Total ${fmtMoney(q.total_amount)} · ${q.nights} nights` : `Totale ${fmtMoney(q.total_amount)} · ${q.nights} notti`,
       body: textToHtml(body),
+      ctaLabel: lang === "en" ? "Accept quote" : "Accetta il preventivo",
+      ctaUrl: ACCEPT_QUOTE_URL,
       origin: window.location.origin,
     });
     try {
@@ -194,7 +199,8 @@ function QuoteDetail() {
     `Preventivo ${q.code} — ${(prop as any)?.name ?? "DEA Central Room"}\n\n` +
     `• Soggiorno: ${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} (${q.nights} notti)\n` +
     `• Ospiti: ${q.adults} adulti${q.children ? ` + ${q.children} bambini` : ""}\n` +
-    `• Totale: ${fmtMoney(q.total_amount)}` +
+    `• Totale: ${fmtMoney(q.total_amount)}\n` +
+    `• Tassa di soggiorno esclusa` +
     (q.valid_until ? `\n• Valido fino al ${fmtDate(q.valid_until)}` : "");
 
   const sendWhatsApp = () => {
@@ -245,6 +251,7 @@ function QuoteDetail() {
           <div className="flex justify-between"><span>{q.nights} × {fmtMoney(q.rate_per_night)}</span><span>{fmtMoney(Number(q.rate_per_night) * q.nights)}</span></div>
           {Number(q.discount) > 0 && <div className="flex justify-between text-muted-foreground"><span>Sconto</span><span>−{fmtMoney(q.discount)}</span></div>}
           <div className="mt-2 flex justify-between border-t border-border pt-2 text-lg font-bold"><span>Totale</span><span>{fmtMoney(q.total_amount)}</span></div>
+          <div className="mt-2 text-xs text-muted-foreground">Tassa di soggiorno esclusa dal totale.</div>
         </div>
         {q.notes && <div><div className="text-xs text-muted-foreground">Note</div><div className="whitespace-pre-wrap">{q.notes}</div></div>}
         {q.converted_reservation_id && (

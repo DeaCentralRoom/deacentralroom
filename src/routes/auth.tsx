@@ -6,11 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import logoPrimary from "@/assets/logo-primary.png.asset.json";
+import logoPrimary from "@/assets/logo-holidays-home.jpeg.asset.json";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Accedi — DEA Central Room" }] }),
+  head: () => ({ meta: [{ title: "Accedi — DEA Central Room Holidays Home" }] }),
   component: AuthPage,
 });
 
@@ -75,7 +75,7 @@ function AuthPage() {
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Entra"}
           </Button>
         </form>
-        <p className="mt-6 text-center text-xs text-muted-foreground">DEA Central Room — Bed &amp; Breakfast</p>
+        <p className="mt-6 text-center text-xs text-muted-foreground">DEA Central Room — Holidays Home</p>
       </div>
     </div>
   );

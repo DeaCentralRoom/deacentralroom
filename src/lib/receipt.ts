@@ -1,5 +1,5 @@
 import { fmtMoney, fmtDateShort, nightsBetween } from "@/lib/date-utils";
-import logo from "@/assets/logo-primary.png.asset.json";
+import logo from "@/assets/logo-holidays-home.jpeg.asset.json";
 
 export function openReceipt(r: any, payments: any[], property: any) {
   const totalPaid = payments.reduce((s, p) => s + Number(p.amount), 0);

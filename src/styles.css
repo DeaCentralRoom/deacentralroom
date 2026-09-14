@@ -108,7 +108,7 @@
   --gradient-primary: linear-gradient(135deg, var(--primary), var(--primary-glow));
   --shadow-elegant: 0 10px 30px -10px color-mix(in oklab, var(--primary) 25%, transparent);
   --shadow-card: 0 1px 3px 0 color-mix(in oklab, var(--foreground) 6%, transparent), 0 1px 2px -1px color-mix(in oklab, var(--foreground) 6%, transparent);
-  /* Brand B&B DEA Central Room */
+  /* Brand Holidays Home DEA Central Room */
   --brand-gold: #c9a86a;
   --brand-gold-soft: #e3c98a;
   --brand-dark: #0e0d0b;

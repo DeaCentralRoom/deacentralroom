@@ -1,4 +1,4 @@
-import logo from "@/assets/logo-primary.png.asset.json";
+import logo from "@/assets/logo-holidays-home.jpeg.asset.json";
 
 const GOLD = "#c9a86a";
 const GOLD_SOFT = "#e3c98a";
@@ -7,7 +7,7 @@ const CARD = "#181613";
 const CREAM = "#f5efe2";
 const MUTED = "#a89a7d";
 
-/** Costruisce HTML email nei colori del B&B (oro su sfondo scuro, titolo serif). */
+/** Costruisce HTML email nei colori della Holidays Home (oro su sfondo scuro, titolo serif). */
 export function brandedEmail(opts: {
   title: string;
   preheader?: string;
@@ -41,7 +41,7 @@ ${opts.preheader ? `<div style="display:none;max-height:0;overflow:hidden;color:
         <div style="font-size:11px;color:${MUTED};line-height:1.6">${opts.footer ?? "Via Antonio Luise 18 — 80059 Torre del Greco (NA)<br/>dea-central-room@libero.it"}</div>
       </td></tr>
     </table>
-    <div style="font-size:10px;color:#5a5247;margin-top:14px">DEA Central Room — B&amp;B</div>
+    <div style="font-size:10px;color:#5a5247;margin-top:14px">DEA Central Room — Holidays Home</div>
   </td></tr>
 </table>
 </body></html>`;

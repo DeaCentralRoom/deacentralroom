@@ -158,7 +158,7 @@ function NewQuote() {
           <div className="flex justify-between"><span>{nights} notti × {fmtMoney(f.rate_per_night)}</span><span>{fmtMoney(subtotal)}</span></div>
           {Number(f.discount) > 0 && <div className="flex justify-between text-muted-foreground"><span>Sconto</span><span>−{fmtMoney(f.discount)}</span></div>}
           <div className="mt-2 flex justify-between border-t border-border pt-2 text-base font-bold"><span>Totale</span><span>{fmtMoney(total)}</span></div>
-          <div className="mt-2 text-[11px] text-muted-foreground italic">Tassa di soggiorno (solo gestore, non mostrata al cliente): {fmtMoney(taxAmount)} — €1 a persona a notte, bambini &lt;16 esenti.</div>
+          <div className="mt-2 text-[11px] text-muted-foreground italic">Tassa di soggiorno (solo gestore, esclusa dal preventivo): {fmtMoney(taxAmount)} — €2 a persona a notte, minori di 16 anni esenti.</div>
         </div>
 
         <div className="flex justify-end gap-2">
