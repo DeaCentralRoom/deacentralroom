@@ -1,4 +1,4 @@
 # Roadmap
 
 
-- [ ] Collegare Resend nel nuovo workspace
+- [x] Collegare Resend nel nuovo workspace
