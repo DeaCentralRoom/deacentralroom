@@ -6,7 +6,7 @@ import { addDays, toISODate, nightsBetween } from "@/lib/date-utils";
  * - tariffa di periodo (rate_plans) o prezzo base (app_settings.default_price_per_night)
  * - numero di ospiti: se supera l'occupazione inclusa (base_occupancy, default 2)
  *   aggiunge extra_person_price (default 0) per ogni persona in più, per notte.
- * Bambini e adulti vengono sommati: nel B&B la tariffa per notte è "a persona" sopra la base.
+ * Bambini e adulti vengono sommati: nella Holidays Home la tariffa per notte è "a persona" sopra la base.
  */
 export async function computeStayPrice(
   checkIn: string,

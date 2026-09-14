@@ -172,7 +172,7 @@ function Statistics() {
           <h2 className="text-sm font-semibold">Tassa di soggiorno (riservato gestore)</h2>
           <span className="text-lg font-bold tabular-nums">{fmtMoney(stats.touristTaxTotal)}</span>
         </div>
-        <p className="mb-3 text-xs text-muted-foreground">€1 a persona/notte · bambini sotto i 16 anni esenti · max 7 notti. Importo non mostrato agli ospiti.</p>
+        <p className="mb-3 text-xs text-muted-foreground">€2 a persona/notte · minori di 16 anni esenti · max 7 notti. Importo non mostrato agli ospiti.</p>
         {Object.keys(stats.taxByMonth).length === 0 ? (
           <p className="text-sm text-muted-foreground">Nessun dato nel periodo.</p>
         ) : (
