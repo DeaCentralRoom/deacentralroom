@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { useState } from "react";
 import { toast } from "sonner";
 import { fmtDateShort, fmtMoney, toISODate, addDays } from "@/lib/date-utils";
-import { Trash2, Plus, Info } from "lucide-react";
+import { Trash2, Plus, Info, Pencil, Save } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/availability")({
   loader: ({ context }) => {
@@ -36,15 +36,29 @@ function AvailabilityPage() {
     min_stay: 1,
   });
 
+  const [editingId, setEditingId] = useState<string | null>(null);
+
   const add = async () => {
     if (!form.name) return toast.error("Nome periodo richiesto");
     if (form.end_date <= form.start_date) return toast.error("Le date sono incoerenti");
-    const { error } = await supabase.from("rate_plans").insert({
-      room_id: room?.id, ...form,
-    });
+    const { error } = editingId
+      ? await supabase.from("rate_plans").update({ ...form }).eq("id", editingId)
+      : await supabase.from("rate_plans").insert({ room_id: room?.id, ...form });
     if (error) return toast.error(error.message);
     await qc.invalidateQueries({ queryKey: ["rate_plans"] });
-    toast.success("Periodo creato");
+    toast.success(editingId ? "Periodo aggiornato" : "Periodo creato");
+    setEditingId(null);
+    setForm((f) => ({ ...f, name: "" }));
+  };
+
+  const edit = (p: any) => {
+    setEditingId(p.id);
+    setForm({ name: p.name, start_date: p.start_date, end_date: p.end_date, price: Number(p.price), min_stay: p.min_stay ?? 1 });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
     setForm((f) => ({ ...f, name: "" }));
   };
 
@@ -74,7 +88,10 @@ function AvailabilityPage() {
           <div><Label className="text-xs">Al</Label><Input type="date" value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} /></div>
           <div><Label className="text-xs">€/notte</Label><Input type="number" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: Number(e.target.value) })} /></div>
         </div>
-        <div className="mt-3 flex justify-end"><Button onClick={add}><Plus className="mr-1 h-4 w-4" /> Aggiungi periodo</Button></div>
+        <div className="mt-3 flex justify-end gap-2">
+          {editingId && <Button variant="outline" onClick={cancelEdit}>Annulla</Button>}
+          <Button onClick={add}>{editingId ? <><Save className="mr-1 h-4 w-4" /> Salva modifiche</> : <><Plus className="mr-1 h-4 w-4" /> Aggiungi periodo</>}</Button>
+        </div>
       </div>
 
       <div className="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
@@ -91,7 +108,8 @@ function AvailabilityPage() {
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="font-semibold">{fmtMoney(p.price)}</span>
-                  <Button size="icon" variant="ghost" onClick={() => remove(p.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                  <Button size="icon" variant="ghost" aria-label="Modifica periodo" onClick={() => edit(p)}><Pencil className="h-4 w-4" /></Button>
+                  <Button size="icon" variant="ghost" aria-label="Elimina periodo" onClick={() => remove(p.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                 </div>
               </div>
             ))}
