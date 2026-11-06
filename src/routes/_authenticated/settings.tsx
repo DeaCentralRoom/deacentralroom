@@ -29,9 +29,18 @@ function SettingsPage() {
   const [guestPricing, setGuestPricing] = useState<Record<number, number>>(() => {
     const raw = (settings.guest_count_pricing ?? {}) as Record<string, number>;
     return {
-      1: Number(raw["1"] ?? 0),
-      2: Number(raw["2"] ?? 0),
-      3: Number(raw["3"] ?? 0),
+      1: Number(raw["1"] ?? 60.35),
+      2: Number(raw["2"] ?? 60.35),
+      3: Number(raw["3"] ?? 75),
+      4: Number(raw["4"] ?? 85),
+    };
+  });
+  const [guestDiscounts, setGuestDiscounts] = useState<Record<number, number>>(() => {
+    const raw = (settings.guest_count_discounts ?? {}) as Record<string, number>;
+    return {
+      1: Number(raw["1"] ?? 2),
+      2: Number(raw["2"] ?? 2),
+      3: Number(raw["3"] ?? 10),
       4: Number(raw["4"] ?? 0),
     };
   });
@@ -45,12 +54,37 @@ function SettingsPage() {
     setGuestPricingEnabled(Boolean(settings.guest_count_pricing_enabled ?? false));
     const raw = (settings.guest_count_pricing ?? {}) as Record<string, number>;
     setGuestPricing({
-      1: Number(raw["1"] ?? 0),
-      2: Number(raw["2"] ?? 0),
-      3: Number(raw["3"] ?? 0),
-      4: Number(raw["4"] ?? 0),
+      1: Number(raw["1"] ?? 60.35),
+      2: Number(raw["2"] ?? 60.35),
+      3: Number(raw["3"] ?? 75),
+      4: Number(raw["4"] ?? 85),
+    });
+    const discountRaw = (settings.guest_count_discounts ?? {}) as Record<string, number>;
+    setGuestDiscounts({
+      1: Number(discountRaw["1"] ?? 2),
+      2: Number(discountRaw["2"] ?? 2),
+      3: Number(discountRaw["3"] ?? 10),
+      4: Number(discountRaw["4"] ?? 0),
     });
   }, [settings]);
+
+  const clampPercent = (value: number) => Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
+
+  const updateGuestPrice = (count: number, nextPrice: number) => {
+    const numeric = Number(nextPrice) || 0;
+    setGuestPricing((prev) => ({ ...prev, [count]: numeric }));
+    if (defaultPrice > 0) {
+      const percent = clampPercent(((defaultPrice - numeric) / defaultPrice) * 100);
+      setGuestDiscounts((prev) => ({ ...prev, [count]: Number(percent.toFixed(2)) }));
+    }
+  };
+
+  const updateGuestDiscount = (count: number, nextPercent: number) => {
+    const numeric = clampPercent(Number(nextPercent) || 0);
+    setGuestDiscounts((prev) => ({ ...prev, [count]: numeric }));
+    const price = defaultPrice > 0 ? defaultPrice * (1 - numeric / 100) : 0;
+    setGuestPricing((prev) => ({ ...prev, [count]: Number(price.toFixed(2)) }));
+  };
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,7 +93,6 @@ function SettingsPage() {
       const { error } = await supabase.from("property").update(rest).eq("id", id);
       if (error) return toast.error(error.message);
     }
-    // Salva access_code e default_price
     await supabase.from("app_settings").upsert([
       { key: "access_code", value: accessCode },
       { key: "default_price_per_night", value: defaultPrice },
@@ -67,6 +100,7 @@ function SettingsPage() {
       { key: "extra_person_price", value: extraPersonPrice },
       { key: "guest_count_pricing_enabled", value: guestPricingEnabled },
       { key: "guest_count_pricing", value: guestPricing },
+      { key: "guest_count_discounts", value: guestDiscounts },
     ], { onConflict: "key" });
     await qc.invalidateQueries({ queryKey: ["property"] });
     await qc.invalidateQueries({ queryKey: ["app_settings"] });
@@ -97,34 +131,69 @@ function SettingsPage() {
       </div>
 
       <div className="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="text-base font-semibold">Tariffe per numero di ospiti</h2>
-          <label className="flex items-center gap-2 text-sm font-medium">
-            <input
-              type="checkbox"
-              checked={guestPricingEnabled}
-              onChange={(e) => setGuestPricingEnabled(e.target.checked)}
-            />
-            Abilita
-          </label>
+        <div className="mb-4 space-y-4">
+          <p className="text-[15px] leading-relaxed text-foreground/90">
+            Offrire tariffe più basse per gruppi di meno di 4 persone rende la tua proprietà più attraente per i potenziali ospiti.
+          </p>
+          <p className="text-[15px] leading-relaxed text-foreground/90">
+            Gli sconti consigliati si basano sui dati di proprietà come la tua. Questi possono essere aggiornati in qualsiasi momento.
+          </p>
+
+          <button
+            type="button"
+            aria-pressed={guestPricingEnabled}
+            onClick={() => setGuestPricingEnabled((prev) => !prev)}
+            className={`flex items-center gap-3 text-left ${guestPricingEnabled ? "text-foreground" : "text-foreground/70"}`}
+          >
+            <span
+              className={`relative inline-flex h-8 w-14 items-center rounded-full border transition-colors ${guestPricingEnabled ? "border-foreground/40 bg-foreground/80" : "border-border bg-muted"}`}
+            >
+              <span
+                className={`absolute h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${guestPricingEnabled ? "translate-x-7" : "translate-x-1"}`}
+              />
+            </span>
+            <span className="text-2xl font-black tracking-tight">Abilitato</span>
+          </button>
         </div>
 
-        <p className="mb-3 text-xs text-muted-foreground">
-          Quando è attiva, questa tariffa ha priorità sul prezzo base e sul sovrapprezzo: ad esempio 3 ospiti = 75€, 4 ospiti = 85€.
-        </p>
+        <div className="mt-6 overflow-hidden rounded-lg border border-border bg-background/30">
+          <div className="grid grid-cols-[1.2fr_1fr_1.2fr] border-b border-border bg-muted/30 text-lg font-black text-foreground">
+            <div className="px-4 py-4">Occupazione</div>
+            <div className="px-4 py-4">Sconto</div>
+            <div className="px-4 py-4">Gli ospiti pagano</div>
+          </div>
 
-        <div className="grid gap-3 md:grid-cols-4">
-          {[1, 2, 3, 4].map((n) => (
-            <Fld key={n} label={`${n} ospite${n > 1 ? "i" : ""}`}>
-              <Input
-                type="number"
-                step="0.01"
-                min={0}
-                value={guestPricing[n] ?? 0}
-                disabled={!guestPricingEnabled}
-                onChange={(e) => setGuestPricing((prev) => ({ ...prev, [n]: Number(e.target.value) }))}
-              />
-            </Fld>
+          {[4, 3, 2, 1].map((count) => (
+            <div key={count} className="grid grid-cols-[1.2fr_1fr_1.2fr] items-center border-b border-border last:border-b-0 px-4 py-4 text-xl">
+              <div className="font-medium text-foreground">{count} ospiti</div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={0.1}
+                  value={guestDiscounts[count] ?? 0}
+                  disabled={!guestPricingEnabled}
+                  onChange={(e) => updateGuestDiscount(count, Number(e.target.value))}
+                  className="h-12 w-24 rounded-md border border-border bg-background px-3 text-right text-lg font-medium text-foreground outline-none ring-0 disabled:cursor-not-allowed disabled:opacity-60"
+                />
+                <span className="text-lg font-medium">%</span>
+              </div>
+              <div className="flex justify-end">
+                <div className="flex items-center gap-2 text-lg font-medium">
+                  <span>€</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={0.01}
+                    value={guestPricing[count] ?? 0}
+                    disabled={!guestPricingEnabled}
+                    onChange={(e) => updateGuestPrice(count, Number(e.target.value))}
+                    className="h-12 w-28 rounded-md border border-border bg-background px-3 text-right text-lg font-medium text-foreground outline-none ring-0 disabled:cursor-not-allowed disabled:opacity-60"
+                  />
+                </div>
+              </div>
+            </div>
           ))}
         </div>
       </div>
