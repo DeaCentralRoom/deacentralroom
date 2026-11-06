@@ -25,8 +25,32 @@ function SettingsPage() {
   const [defaultPrice, setDefaultPrice] = useState<number>(() => Number(settings.default_price_per_night ?? 80));
   const [baseOccupancy, setBaseOccupancy] = useState<number>(() => Number(settings.base_occupancy ?? 2));
   const [extraPersonPrice, setExtraPersonPrice] = useState<number>(() => Number(settings.extra_person_price ?? 0));
+  const [guestPricingEnabled, setGuestPricingEnabled] = useState<boolean>(() => Boolean(settings.guest_count_pricing_enabled ?? false));
+  const [guestPricing, setGuestPricing] = useState<Record<number, number>>(() => {
+    const raw = (settings.guest_count_pricing ?? {}) as Record<string, number>;
+    return {
+      1: Number(raw["1"] ?? 0),
+      2: Number(raw["2"] ?? 0),
+      3: Number(raw["3"] ?? 0),
+      4: Number(raw["4"] ?? 0),
+    };
+  });
 
   useEffect(() => { if (prop) setForm(prop); }, [prop]);
+  useEffect(() => {
+    setAccessCode(String(settings.access_code ?? "310211").replace(/^"|"$/g, ""));
+    setDefaultPrice(Number(settings.default_price_per_night ?? 80));
+    setBaseOccupancy(Number(settings.base_occupancy ?? 2));
+    setExtraPersonPrice(Number(settings.extra_person_price ?? 0));
+    setGuestPricingEnabled(Boolean(settings.guest_count_pricing_enabled ?? false));
+    const raw = (settings.guest_count_pricing ?? {}) as Record<string, number>;
+    setGuestPricing({
+      1: Number(raw["1"] ?? 0),
+      2: Number(raw["2"] ?? 0),
+      3: Number(raw["3"] ?? 0),
+      4: Number(raw["4"] ?? 0),
+    });
+  }, [settings]);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,6 +65,8 @@ function SettingsPage() {
       { key: "default_price_per_night", value: defaultPrice },
       { key: "base_occupancy", value: baseOccupancy },
       { key: "extra_person_price", value: extraPersonPrice },
+      { key: "guest_count_pricing_enabled", value: guestPricingEnabled },
+      { key: "guest_count_pricing", value: guestPricing },
     ], { onConflict: "key" });
     await qc.invalidateQueries({ queryKey: ["property"] });
     await qc.invalidateQueries({ queryKey: ["app_settings"] });
@@ -67,7 +93,40 @@ function SettingsPage() {
             <Input type="number" step="0.01" value={extraPersonPrice} onChange={(e) => setExtraPersonPrice(Number(e.target.value))} />
           </Fld>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">Il prezzo base si usa quando una data non rientra in nessun periodo della sezione Disponibilità &amp; Tariffe. Il sovrapprezzo si applica a ogni ospite oltre la soglia "ospiti inclusi" (adulti + bambini), per ogni notte.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Il prezzo base si usa quando una data non rientra in nessun periodo della sezione Disponibilità &amp; Tariffe. Il sovrapprezzo si applica per ospiti oltre l'occupazione inclusa.</p>
+      </div>
+
+      <div className="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="text-base font-semibold">Tariffe per numero di ospiti</h2>
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={guestPricingEnabled}
+              onChange={(e) => setGuestPricingEnabled(e.target.checked)}
+            />
+            Abilita
+          </label>
+        </div>
+
+        <p className="mb-3 text-xs text-muted-foreground">
+          Quando è attiva, questa tariffa ha priorità sul prezzo base e sul sovrapprezzo: ad esempio 3 ospiti = 75€, 4 ospiti = 85€.
+        </p>
+
+        <div className="grid gap-3 md:grid-cols-4">
+          {[1, 2, 3, 4].map((n) => (
+            <Fld key={n} label={`${n} ospite${n > 1 ? "i" : ""}`}>
+              <Input
+                type="number"
+                step="0.01"
+                min={0}
+                value={guestPricing[n] ?? 0}
+                disabled={!guestPricingEnabled}
+                onChange={(e) => setGuestPricing((prev) => ({ ...prev, [n]: Number(e.target.value) }))}
+              />
+            </Fld>
+          ))}
+        </div>
       </div>
 
       <div className="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
