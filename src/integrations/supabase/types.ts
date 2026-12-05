@@ -21,6 +21,7 @@ export type Database = {
           nome: string
           provincia: string
         }
+        ComputedFields: never
         Insert: {
           codice: string
           created_at?: string
@@ -50,6 +51,7 @@ export type Database = {
           sent_by: string | null
           success: boolean | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -94,6 +96,7 @@ export type Database = {
           created_at: string
           nome: string
         }
+        ComputedFields: never
         Insert: {
           codice: string
           created_at?: string
@@ -110,17 +113,18 @@ export type Database = {
         Row: {
           key: string
           updated_at: string
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
-          value: Json
+          value: NonNullable<Json>
         }
         Update: {
           key?: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -150,6 +154,7 @@ export type Database = {
           residence_province: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           birth_country?: string | null
           birth_date?: string | null
@@ -216,6 +221,7 @@ export type Database = {
           task_type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assignee?: string | null
           completed_at?: string | null
@@ -274,6 +280,7 @@ export type Database = {
           summary: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           check_in: string
           check_out: string
@@ -333,6 +340,7 @@ export type Database = {
           updated_at: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -381,6 +389,7 @@ export type Database = {
           message: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           conflicts_detected?: number | null
           created_at?: string
@@ -423,6 +432,7 @@ export type Database = {
           paid_at: string
           reservation_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -460,6 +470,7 @@ export type Database = {
           role: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -500,6 +511,7 @@ export type Database = {
           updated_at: string
           vat_number: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           alloggiati_struttura_id?: string | null
@@ -572,6 +584,7 @@ export type Database = {
           updated_at: string
           valid_until: string | null
         }
+        ComputedFields: never
         Insert: {
           adults?: number
           check_in: string
@@ -654,6 +667,7 @@ export type Database = {
           room_id: string | null
           start_date: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           end_date: string
@@ -697,6 +711,7 @@ export type Database = {
           nights: number | null
           reservation_id: string
         }
+        ComputedFields: never
         Insert: {
           alloggiati_sent?: boolean
           alloggiati_sent_at?: string | null
@@ -762,6 +777,7 @@ export type Database = {
           tourist_tax: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           adults?: number
           alloggiati_sent_at?: string | null
@@ -839,6 +855,7 @@ export type Database = {
           property_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           base_price?: number
@@ -886,6 +903,7 @@ export type Database = {
           notes: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           amount_per_person?: number
@@ -913,7 +931,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      cleanup_expired_guests: { Args: never; Returns: number }
+      cleanup_expired_guests: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never
