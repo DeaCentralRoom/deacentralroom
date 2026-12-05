@@ -29,10 +29,11 @@ function AvailabilityPage() {
   const room = rooms[0];
   const defaultPrice = Number(settings.default_price_per_night ?? 80);
 
+  const today = new Date();
   const [form, setForm] = useState({
     name: "",
-    start_date: toISODate(new Date()),
-    end_date: toISODate(addDays(new Date(), 7)),
+    start_date: toISODate(today),
+    end_date: toISODate(addDays(today, 7)),
     price: defaultPrice,
     min_stay: 1,
   });
@@ -56,7 +57,6 @@ function AvailabilityPage() {
       3: Number(discounts["3"] ?? 10),
       4: Number(discounts["4"] ?? 0),
     });
-    setGuestPricingEnabled(Boolean(settings.guest_count_pricing_enabled ?? false));
   }, [settings]);
 
   const clampPercent = (value: number) => Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
@@ -77,29 +77,48 @@ function AvailabilityPage() {
 
   const resetForm = () => {
     setEditingId(null);
-    setForm({ name: "", start_date: toISODate(new Date()), end_date: toISODate(addDays(new Date(), 7)), price: defaultPrice, min_stay: 1 });
-    const prices = (settings.guest_count_pricing ?? {}) as Record<string, number>;
-    const discounts = (settings.guest_count_discounts ?? {}) as Record<string, number>;
-    setGuestPricing({ 1: Number(prices["1"] ?? 60.35), 2: Number(prices["2"] ?? 60.35), 3: Number(prices["3"] ?? 75), 4: Number(prices["4"] ?? 85) });
-    setGuestDiscounts({ 1: Number(discounts["1"] ?? 2), 2: Number(discounts["2"] ?? 2), 3: Number(discounts["3"] ?? 10), 4: Number(discounts["4"] ?? 0) });
-    setGuestPricingEnabled(Boolean(settings.guest_count_pricing_enabled ?? false));
+    setForm({ name: "", start_date: toISODate(today), end_date: toISODate(addDays(today, 7)), price: defaultPrice, min_stay: 1 });
   };
 
   const add = async () => {
     if (!form.name.trim()) return toast.error("Nome periodo richiesto");
     if (form.end_date <= form.start_date) return toast.error("Le date sono incoerenti");
-    const payload = {
-      ...form,
+    if (!room?.id) return toast.error("Nessun alloggio configurato");
+
+    const basePayload = {
+      room_id: room.id,
+      name: form.name.trim(),
+      start_date: form.start_date,
+      end_date: form.end_date,
       price: Number(form.price),
       min_stay: Number(form.min_stay),
-      guest_count_pricing_enabled: guestPricingEnabled,
-      guest_count_pricing: guestPricing,
-      guest_count_discounts: guestDiscounts,
     };
+
     const table = supabase.from("rate_plans") as any;
-    const result = editingId
-      ? await table.update(payload).eq("id", editingId)
-      : await table.insert({ room_id: room?.id, ...payload });
+    let result: any;
+
+    try {
+      const perPeriodPayload = {
+        ...basePayload,
+        guest_count_pricing_enabled: guestPricingEnabled,
+        guest_count_pricing: guestPricing,
+        guest_count_discounts: guestDiscounts,
+      };
+      result = editingId
+        ? await table.update(perPeriodPayload).eq("id", editingId)
+        : await table.insert(perPeriodPayload);
+
+      if (result.error?.code === "PGRST204" || /column .*does not exist/i.test(result.error?.message ?? "")) {
+        result = editingId
+          ? await table.update(basePayload).eq("id", editingId)
+          : await table.insert(basePayload);
+      }
+    } catch (error: any) {
+      result = editingId
+        ? await table.update(basePayload).eq("id", editingId)
+        : await table.insert(basePayload);
+    }
+
     if (result.error) return toast.error(result.error.message);
     await qc.invalidateQueries({ queryKey: ["rate_plans"] });
     toast.success(editingId ? "Periodo aggiornato" : "Periodo creato");
@@ -117,6 +136,10 @@ function AvailabilityPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const cancelEdit = () => {
+    resetForm();
+  };
+
   const remove = async (id: string) => {
     if (!confirm("Eliminare questo periodo?")) return;
     const { error } = await supabase.from("rate_plans").delete().eq("id", id);
@@ -129,11 +152,11 @@ function AvailabilityPage() {
       <div className="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
         <h2 className="mb-1 text-base font-semibold">Disponibilità &amp; Tariffe</h2>
         <p className="mb-4 text-sm text-muted-foreground">
-          Crea periodi con prezzi specifici (es. alta stagione, ponti, festività). Ogni periodo può avere una tabella prezzi indipendente per numero di ospiti; i prezzi vengono applicati automaticamente a prenotazioni e preventivi nelle date del periodo.
+          Crea periodi con prezzi specifici (es. alta stagione, ponti, festività). Ogni periodo può avere una tabella prezzi indipendente per numero di ospiti.
         </p>
         <div className="rounded-md border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground flex items-start gap-2">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-          <span>La disponibilità si sincronizza con Booking/Airbnb via iCal (sezione Sync iCal). I prezzi su OTA si gestiscono ancora dai rispettivi portali finché non colleghi un Channel Manager.</span>
+          <span>La disponibilità si sincronizza con Booking/Airbnb via iCal. I prezzi OTA si gestiscono dai rispettivi portali finché non colleghi un Channel Manager.</span>
         </div>
 
         <div className="mt-4 grid gap-3 md:grid-cols-5">
@@ -169,15 +192,15 @@ function AvailabilityPage() {
         </div>
 
         <div className="mt-3 flex justify-end gap-2">
-          {editingId && <Button variant="outline" onClick={resetForm}>Annulla</Button>}
+          {editingId && <Button variant="outline" onClick={cancelEdit}>Annulla</Button>}
           <Button onClick={add}>{editingId ? <><Save className="mr-1 h-4 w-4" /> Salva modifiche</> : <><Plus className="mr-1 h-4 w-4" /> Aggiungi periodo</>}</Button>
         </div>
       </div>
 
       <div className="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-card)]">
-        <h3 className="mb-3 text-sm font-semibold">Periodi configurati</h3>
+        <h3 class="mb-3 text-sm font-semibold">Periodi configurati</h3>
         {plans.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nessun periodo. Si usa il prezzo base di {fmtMoney(defaultPrice)}/notte (modificabile in Impostazioni).</p>
+          <p className="text-sm text-muted-foreground">Nessun periodo. Si usa il prezzo base di {fmtMoney(defaultPrice)}/notte.</p>
         ) : (
           <div className="divide-y divide-border">
             {plans.map((p: any) => (
