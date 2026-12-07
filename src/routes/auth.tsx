@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { verifyAccessCodeFn } from "@/lib/auth.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,31 +19,31 @@ function AuthPage() {
   const navigate = useNavigate();
   const [accessCode, setAccessCode] = useState("");
   const [loading, setLoading] = useState(false);
-  const [expectedCode, setExpectedCode] = useState<string>("310211");
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/dashboard", replace: true });
-    });
-    // Carica codice corrente da app_settings (se presente)
-    supabase.from("app_settings").select("value").eq("key", "access_code").maybeSingle().then(({ data }) => {
-      if (data?.value) setExpectedCode(String(data.value).replace(/^"|"$/g, ""));
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!data.session) return;
+      if (data.session.user.is_anonymous) {
+        await supabase.auth.signOut();
+        return;
+      }
+      navigate({ to: "/dashboard", replace: true });
     });
   }, [navigate]);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (accessCode.trim() !== expectedCode.trim()) {
-      toast.error("Codice non valido");
-      return;
-    }
     setLoading(true);
     try {
-      const { error } = await supabase.auth.signInAnonymously();
+      const { tokenHash } = await verifyAccessCodeFn({ data: { code: accessCode.trim() } });
+      const { error } = await supabase.auth.verifyOtp({
+        token_hash: tokenHash,
+        type: "magiclink",
+      });
       if (error) throw error;
       navigate({ to: "/dashboard", replace: true });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Errore");
+      toast.error(err instanceof Error ? err.message : "Codice non valido");
     } finally {
       setLoading(false);
     }
