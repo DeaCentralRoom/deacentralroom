@@ -8,6 +8,13 @@
       "when": 1796629750421,
       "tag": "0000_restrict_rls_and_storage_to_admin_role",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796630952823,
+      "tag": "0001_add_guest_pricing_to_rate_plans",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,1 @@
+ALTER TABLE public.rate_plans ADD COLUMN IF NOT EXISTS guest_pricing jsonb;

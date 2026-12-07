@@ -660,6 +660,7 @@ export type Database = {
         Row: {
           created_at: string
           end_date: string
+          guest_pricing: Json | null
           id: string
           min_stay: number | null
           name: string
@@ -671,6 +672,7 @@ export type Database = {
         Insert: {
           created_at?: string
           end_date: string
+          guest_pricing?: Json | null
           id?: string
           min_stay?: number | null
           name: string
@@ -681,6 +683,7 @@ export type Database = {
         Update: {
           created_at?: string
           end_date?: string
+          guest_pricing?: Json | null
           id?: string
           min_stay?: number | null
           name?: string
