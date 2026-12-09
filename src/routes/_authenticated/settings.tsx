@@ -93,7 +93,7 @@ function SettingsPage() {
       const { error } = await supabase.from("property").update(rest).eq("id", id);
       if (error) return toast.error(error.message);
     }
-    await supabase.from("app_settings").upsert([
+    const { error: settingsError } = await supabase.from("app_settings").upsert([
       { key: "access_code", value: accessCode },
       { key: "default_price_per_night", value: defaultPrice },
       { key: "base_occupancy", value: baseOccupancy },
@@ -102,6 +102,7 @@ function SettingsPage() {
       { key: "guest_count_pricing", value: guestPricing },
       { key: "guest_count_discounts", value: guestDiscounts },
     ], { onConflict: "key" });
+    if (settingsError) return toast.error(settingsError.message);
     await qc.invalidateQueries({ queryKey: ["property"] });
     await qc.invalidateQueries({ queryKey: ["app_settings"] });
     toast.success("Impostazioni salvate");

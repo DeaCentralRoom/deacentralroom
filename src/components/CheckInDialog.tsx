@@ -121,13 +121,16 @@ export function CheckInDialog({ reservationId, open, onOpenChange, onDone }: {
         guest_type: idx === 0 ? (guests.length > 1 ? "capo_famiglia" : "ospite_singolo") : "familiare",
         bed_occupant: guests[idx].bed_occupant,
       }));
-      await supabase.from("reservation_guests").insert(rows);
+      const { error: rgError } = await supabase.from("reservation_guests").insert(rows);
+      if (rgError) throw rgError;
       // Imposta primary_guest se non c'è
       const { data: res } = await supabase.from("reservations").select("primary_guest_id").eq("id", reservationId).single();
       if (!res?.primary_guest_id && inserted?.[0]) {
-        await supabase.from("reservations").update({ primary_guest_id: inserted[0].id, status: "checked_in" }).eq("id", reservationId);
+        const { error: upError } = await supabase.from("reservations").update({ primary_guest_id: inserted[0].id, status: "checked_in" }).eq("id", reservationId);
+        if (upError) throw upError;
       } else {
-        await supabase.from("reservations").update({ status: "checked_in" }).eq("id", reservationId);
+        const { error: upError } = await supabase.from("reservations").update({ status: "checked_in" }).eq("id", reservationId);
+        if (upError) throw upError;
       }
       toast.success("Check-in completato");
       onDone?.();

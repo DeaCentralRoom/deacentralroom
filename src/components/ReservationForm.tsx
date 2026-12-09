@@ -80,7 +80,8 @@ export function ReservationForm({ initial, onSaved }: { initial?: any; onSaved?:
       // Quando si modifica una prenotazione esistente: aggiorna i dati dell'ospite collegato.
       // Altrimenti crea un nuovo ospite inline (gli ospiti vengono ripuliti dopo il check-out).
       if (editingExisting && guestId) {
-        await supabase.from("guests").update(newGuest).eq("id", guestId);
+        const { error: guestError } = await supabase.from("guests").update(newGuest).eq("id", guestId);
+        if (guestError) throw guestError;
       } else if (newGuest.first_name && newGuest.last_name) {
         const { data, error } = await supabase.from("guests").insert(newGuest).select().single();
         if (error) throw error;

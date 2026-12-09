@@ -72,7 +72,8 @@ function QuotesPage() {
 
   const remove = async (id: string) => {
     if (!confirm("Eliminare questo preventivo?")) return;
-    await supabase.from("quotes").delete().eq("id", id);
+    const { error } = await supabase.from("quotes").delete().eq("id", id);
+    if (error) return toast.error(error.message);
     await qc.invalidateQueries({ queryKey: ["quotes"] });
     toast.success("Eliminato");
   };

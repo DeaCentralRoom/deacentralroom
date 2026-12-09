@@ -41,7 +41,8 @@ function QuoteDetail() {
     setBusy(true);
     const patch: any = { status };
     if (status === "sent") patch.sent_at = new Date().toISOString();
-    await supabase.from("quotes").update(patch).eq("id", q.id);
+    const { error } = await supabase.from("quotes").update(patch).eq("id", q.id);
+    if (error) { setBusy(false); return toast.error(error.message); }
     await qc.invalidateQueries({ queryKey: ["quote", id] });
     await qc.invalidateQueries({ queryKey: ["quotes"] });
     setBusy(false);
@@ -52,7 +53,8 @@ function QuoteDetail() {
   const reject = async () => {
     if (!confirm("Il preventivo verrà ELIMINATO. Procedere?")) return;
     setBusy(true);
-    await supabase.from("quotes").delete().eq("id", q.id);
+    const { error } = await supabase.from("quotes").delete().eq("id", q.id);
+    if (error) { setBusy(false); return toast.error(error.message); }
     await qc.invalidateQueries({ queryKey: ["quotes"] });
     toast.success("Preventivo eliminato");
     navigate({ to: "/quotes" });
@@ -114,7 +116,8 @@ function QuoteDetail() {
     }).select().single();
     if (rErr) { setBusy(false); return toast.error(rErr.message); }
 
-    await supabase.from("quotes").update({ status: "converted", converted_reservation_id: res.id }).eq("id", q.id);
+    const { error: convError } = await supabase.from("quotes").update({ status: "converted", converted_reservation_id: res.id }).eq("id", q.id);
+    if (convError) toast.error(convError.message);
     await qc.invalidateQueries();
     toast.success("Convertito in prenotazione");
     navigate({ to: "/reservations/$id", params: { id: res.id } });

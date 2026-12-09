@@ -92,7 +92,8 @@ function ReservationDetail() {
     if (!amount) return;
     const { error } = await supabase.from("payments").insert({ reservation_id: id, amount, method: pay.method });
     if (error) return toast.error(error.message);
-    await supabase.from("reservations").update({ paid_amount: totalPaid + amount }).eq("id", id);
+    const { error: paidError } = await supabase.from("reservations").update({ paid_amount: totalPaid + amount }).eq("id", id);
+    if (paidError) toast.error(paidError.message);
     setPay({ amount: "", method: "cash" });
     await qc.invalidateQueries({ queryKey: ["payments", id] });
     await qc.invalidateQueries({ queryKey: ["payments"] });

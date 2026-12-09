@@ -78,7 +78,8 @@ function IcalPage() {
 
   const removeFeed = async (id: string) => {
     if (!confirm("Eliminare questo feed e tutti i blocchi importati?")) return;
-    await supabase.from("ical_feeds").delete().eq("id", id);
+    const { error } = await supabase.from("ical_feeds").delete().eq("id", id);
+    if (error) return toast.error(error.message);
     await invalidateAll();
     toast.success("Feed eliminato");
   };
