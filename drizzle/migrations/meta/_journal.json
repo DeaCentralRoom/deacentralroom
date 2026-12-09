@@ -15,6 +15,13 @@
       "when": 1796630952823,
       "tag": "0001_add_guest_pricing_to_rate_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796817318853,
+      "tag": "0002_per_period_guest_count_pricing",
+      "breakpoints": true
     }
   ]
 }

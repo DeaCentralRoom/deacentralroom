@@ -7,7 +7,11 @@ export type NightlyPlan = {
   start_date: string;
   end_date: string;
   price: number | string;
+  /** Legacy per-period guest pricing, already supported by the main branch. */
   guest_pricing?: GuestPricing | null;
+  /** New per-period guest-count pricing. NULL means use legacy/global behavior. */
+  guest_count_pricing_enabled?: boolean | null;
+  guest_count_pricing?: GuestPricing | null;
 };
 
 export type PricingSettings = {
@@ -18,31 +22,40 @@ export type PricingSettings = {
   guestPricing: GuestPricing;
 };
 
-function tierFor(table: GuestPricing | null | undefined, guests: number): number | null {
+function tierFor(table: GuestPricing | null | undefined, guests: number, allowZero = false): number | null {
   if (!table) return null;
-  const v = Number(table[String(guests)]);
-  return Number.isFinite(v) && v > 0 ? v : null;
+  const value = Number(table[String(guests)]);
+  return Number.isFinite(value) && (allowZero ? value >= 0 : value > 0) ? value : null;
 }
 
 /**
- * Prezzo di una singola notte.
- * Priorità: 1) tabella ospiti del periodo, 2) tabella ospiti globale (Impostazioni, se attiva),
- * 3) prezzo periodo/base + eventuale supplemento per persona extra.
+ * Price one night, retaining the existing guest_pricing behavior while also supporting
+ * the newer per-period override. Explicit per-period settings take precedence; otherwise
+ * the legacy per-period table, global table, and base/extra-person price remain available.
  */
-export function nightlyPrice(iso: string, guests: number, plans: NightlyPlan[], s: PricingSettings): number {
+export function nightlyPrice(iso: string, guests: number, plans: NightlyPlan[], settings: PricingSettings): number {
   const guestCount = Math.max(1, Math.round(Number(guests || 0)));
-  const match = plans.find((p) => iso >= p.start_date && iso < p.end_date);
+  const match = plans.find((plan) => iso >= plan.start_date && iso < plan.end_date);
+  const base = Number(match?.price ?? settings.defaultPrice);
+  const extra = Math.max(0, guestCount - settings.baseOccupancy) * settings.extraPersonPrice;
 
-  const periodTier = tierFor(match?.guest_pricing ?? null, guestCount);
-  if (periodTier !== null) return periodTier;
+  if (typeof match?.guest_count_pricing_enabled === "boolean") {
+    if (match.guest_count_pricing_enabled) {
+      const periodTier = tierFor(match.guest_count_pricing, guestCount, true);
+      if (periodTier !== null) return periodTier;
+    }
+    return base + extra;
+  }
 
-  if (s.guestPricingEnabled) {
-    const globalTier = tierFor(s.guestPricing, guestCount);
+  const legacyPeriodTier = tierFor(match?.guest_pricing, guestCount);
+  if (legacyPeriodTier !== null) return legacyPeriodTier;
+
+  if (settings.guestPricingEnabled) {
+    const globalTier = tierFor(settings.guestPricing, guestCount);
     if (globalTier !== null) return globalTier;
   }
 
-  const base = Number(match?.price ?? s.defaultPrice);
-  return base + Math.max(0, guestCount - s.baseOccupancy) * s.extraPersonPrice;
+  return base + extra;
 }
 
 export function computeStayPriceFrom(
@@ -50,16 +63,16 @@ export function computeStayPriceFrom(
   checkOut: string,
   guests: number,
   plans: NightlyPlan[],
-  s: PricingSettings,
+  settings: PricingSettings,
 ): { ratePerNight: number; total: number } {
-  const n = Math.max(1, nightsBetween(checkIn, checkOut));
+  const nights = Math.max(1, nightsBetween(checkIn, checkOut));
   let total = 0;
-  let cur = new Date(checkIn + "T00:00:00");
-  for (let i = 0; i < n; i++) {
-    total += nightlyPrice(toISODate(cur), guests, plans, s);
-    cur = addDays(cur, 1);
+  let current = new Date(checkIn + "T00:00:00");
+  for (let index = 0; index < nights; index++) {
+    total += nightlyPrice(toISODate(current), guests, plans, settings);
+    current = addDays(current, 1);
   }
-  return { ratePerNight: total / n, total };
+  return { ratePerNight: total / nights, total };
 }
 
 /** Calcola il prezzo automatico del soggiorno (usato da preventivi e prenotazioni). */
@@ -80,9 +93,9 @@ export async function computeStayPrice(
     ]);
 
   const raw: Record<string, any> = {};
-  for (const r of settingsRows ?? []) raw[r.key] = r.value;
+  for (const row of settingsRows ?? []) raw[row.key] = row.value;
 
-  const s: PricingSettings = {
+  const settings: PricingSettings = {
     defaultPrice: Number(raw["default_price_per_night"] ?? 80),
     baseOccupancy: Number(raw["base_occupancy"] ?? 2),
     extraPersonPrice: Number(raw["extra_person_price"] ?? 0),
@@ -91,9 +104,17 @@ export async function computeStayPrice(
   };
 
   const { data: plans } = await supabase
-    .from("rate_plans").select("start_date,end_date,price,guest_pricing")
-    .lte("start_date", checkOut).gte("end_date", checkIn);
+    .from("rate_plans")
+    .select("*")
+    .lte("start_date", checkOut)
+    .gte("end_date", checkIn);
 
-  const res = computeStayPriceFrom(checkIn, checkOut, guests, (plans ?? []) as NightlyPlan[], s);
-  return { ...res, extraPerNight: 0 };
+  const result = computeStayPriceFrom(checkIn, checkOut, guests, (plans ?? []) as NightlyPlan[], settings);
+  const guestCount = Math.max(1, Math.round(Number(guests || 0)));
+  return {
+    ...result,
+    extraPerNight: settings.guestPricingEnabled
+      ? 0
+      : Math.max(0, guestCount - settings.baseOccupancy) * settings.extraPersonPrice,
+  };
 }

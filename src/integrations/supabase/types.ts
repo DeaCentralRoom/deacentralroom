@@ -660,6 +660,9 @@ export type Database = {
         Row: {
           created_at: string
           end_date: string
+          guest_count_discounts: Json | null
+          guest_count_pricing: Json | null
+          guest_count_pricing_enabled: boolean | null
           guest_pricing: Json | null
           id: string
           min_stay: number | null
@@ -672,6 +675,9 @@ export type Database = {
         Insert: {
           created_at?: string
           end_date: string
+          guest_count_discounts?: Json | null
+          guest_count_pricing?: Json | null
+          guest_count_pricing_enabled?: boolean | null
           guest_pricing?: Json | null
           id?: string
           min_stay?: number | null
@@ -683,6 +689,9 @@ export type Database = {
         Update: {
           created_at?: string
           end_date?: string
+          guest_count_discounts?: Json | null
+          guest_count_pricing?: Json | null
+          guest_count_pricing_enabled?: boolean | null
           guest_pricing?: Json | null
           id?: string
           min_stay?: number | null
