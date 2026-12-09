@@ -55,7 +55,7 @@ function Planner() {
           {/* Header */}
           <div className="flex border-b border-border bg-muted/40">
             <div className="w-40 shrink-0 border-r border-border p-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Alloggio
+              Casa
             </div>
             {dates.map((d) => {
               const iso = toISODate(d);
@@ -81,7 +81,6 @@ function Planner() {
             <div key={room.id} className="flex border-b border-border last:border-b-0">
               <div className="w-40 shrink-0 border-r border-border p-3">
                 <div className="text-sm font-medium">{room.name}</div>
-                <div className="text-xs text-muted-foreground">max {room.max_occupancy}</div>
               </div>
               <div className="relative flex">
                 {dates.map((d) => {

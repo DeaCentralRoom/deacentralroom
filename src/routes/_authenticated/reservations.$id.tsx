@@ -255,7 +255,6 @@ function ReservationDetail() {
         <div className="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-card)] lg:col-span-2">
           <div className="grid gap-4 sm:grid-cols-2">
             <Info label="Ospite" value={r.primary_guest ? `${r.primary_guest.first_name} ${r.primary_guest.last_name}` : "—"} />
-            <Info label="Alloggio" value={r.room?.name ?? "—"} />
             <Info label="Check-in" value={fmtDateShort(r.check_in)} />
             <Info label="Check-out" value={fmtDateShort(r.check_out)} />
             <Info label="Notti" value={String(nightsBetween(r.check_in, r.check_out))} />

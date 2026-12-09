@@ -32,7 +32,6 @@ function HousekeepingPage() {
         <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
           <tr>
             <th className="px-4 py-3 text-left">Data</th>
-            <th className="px-4 py-3 text-left">Alloggio</th>
             <th className="px-4 py-3 text-left">Tipo</th>
             <th className="px-4 py-3 text-left">Stato</th>
             <th className="px-4 py-3" />
@@ -42,7 +41,6 @@ function HousekeepingPage() {
           {tasks.map((t) => (
             <tr key={t.id} className="hover:bg-muted/30">
               <td className="px-4 py-3">{fmtDateShort(t.task_date)}</td>
-              <td className="px-4 py-3">{t.room?.name ?? "—"}</td>
               <td className="px-4 py-3 text-muted-foreground">{types[t.task_type] ?? t.task_type}</td>
               <td className="px-4 py-3">
                 <span className={`inline-flex rounded-full px-2 py-0.5 text-xs ${

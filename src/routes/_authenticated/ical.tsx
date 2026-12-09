@@ -232,7 +232,7 @@ function IcalPage() {
                   {PROVIDERS.map(p => <option key={p} value={p}>{p}</option>)}
                 </select>
               </div>
-              <div>
+              <div className="hidden">
                 <Label>Alloggio</Label>
                 <select className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={form.room_id} onChange={e => setForm({ ...form, room_id: e.target.value })} required>
                   {rooms.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}

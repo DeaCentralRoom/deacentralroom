@@ -89,7 +89,7 @@ function AvailabilityPage() {
   const savePeriod = async () => {
     if (!form.name.trim()) return toast.error("Nome periodo richiesto");
     if (form.end_date <= form.start_date) return toast.error("Le date sono incoerenti");
-    if (!room?.id) return toast.error("Nessun alloggio configurato");
+    if (!room?.id) return toast.error("Accesso scaduto: esci e rientra con il codice di accesso");
 
     const basePayload = {
       room_id: room.id,

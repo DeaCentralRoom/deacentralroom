@@ -38,8 +38,8 @@ function NewQuote() {
   if (rooms.length === 0) {
     return (
       <div className="mx-auto max-w-md rounded-xl border border-border bg-card p-6 text-center shadow-[var(--shadow-card)]">
-        <h2 className="mb-2 text-lg font-bold">Nessun alloggio configurato</h2>
-        <p className="text-sm text-muted-foreground">Configura prima l'alloggio nella sezione Impostazioni.</p>
+        <h2 className="mb-2 text-lg font-bold">Accesso scaduto</h2>
+        <p className="text-sm text-muted-foreground">Esci e rientra con il codice di accesso.</p>
       </div>
     );
   }

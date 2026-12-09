@@ -155,7 +155,7 @@ function QuoteDetail() {
         <table>
           <thead><tr><th>Descrizione</th><th class="right">Importo</th></tr></thead>
           <tbody>
-            <tr><td>${(q as any).room?.name ?? "Alloggio"}<br/><span class="muted">${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} • ${q.nights} notti • ${q.adults} adulti${q.children ? ` + ${q.children} bambini` : ""}</span></td><td class="right">${fmtMoney(Number(q.rate_per_night) * q.nights)}</td></tr>
+            <tr><td>DEA Central Room Holidays Home<br/><span class="muted">${fmtDate(q.check_in)} → ${fmtDate(q.check_out)} • ${q.nights} notti • ${q.adults} adulti${q.children ? ` + ${q.children} bambini` : ""}</span></td><td class="right">${fmtMoney(Number(q.rate_per_night) * q.nights)}</td></tr>
             ${Number(q.discount) > 0 ? `<tr><td>Sconto</td><td class="right">−${fmtMoney(q.discount)}</td></tr>` : ""}
             <tr class="total"><td>Totale</td><td class="right">${fmtMoney(q.total_amount)}</td></tr>
           </tbody>
@@ -244,7 +244,7 @@ function QuoteDetail() {
       <div className="rounded-xl border border-border bg-card p-5 shadow-[var(--shadow-card)] space-y-3 text-sm">
         <div className="grid gap-3 md:grid-cols-2">
           <div><div className="text-xs text-muted-foreground">Cliente</div><div className="font-medium">{q.guest_name}</div><div className="text-muted-foreground">{q.guest_email || "—"} {q.guest_phone ? `• ${q.guest_phone}` : ""}</div></div>
-          <div><div className="text-xs text-muted-foreground">Alloggio</div><div className="font-medium">{(q as any).room?.name ?? "—"}</div><div className="text-muted-foreground">{q.adults} adulti{q.children ? ` + ${q.children} bambini` : ""}</div></div>
+          <div><div className="text-xs text-muted-foreground">Struttura</div><div className="font-medium">{"DEA Central Room"}</div><div className="text-muted-foreground">{q.adults} adulti{q.children ? ` + ${q.children} bambini` : ""}</div></div>
           <div><div className="text-xs text-muted-foreground">Soggiorno</div><div className="font-medium">{fmtDate(q.check_in)} → {fmtDate(q.check_out)}</div><div className="text-muted-foreground">{q.nights} notti</div></div>
           <div><div className="text-xs text-muted-foreground">Validità</div><div className="font-medium">{q.valid_until ? fmtDate(q.valid_until) : "—"}</div><div className="text-muted-foreground">Stato: {q.status}</div></div>
         </div>

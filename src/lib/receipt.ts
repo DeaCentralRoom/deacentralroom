@@ -48,7 +48,7 @@ td.r{text-align:right;font-weight:500}
 <div style="font-size:15px;font-weight:500">${guest}</div>
 <h2>Soggiorno</h2>
 <table>
-<tr><td class="l">Alloggio</td><td class="r">${r.room?.name || "—"}</td></tr>
+
 <tr><td class="l">Check-in</td><td class="r">${fmtDateShort(r.check_in)}</td></tr>
 <tr><td class="l">Check-out</td><td class="r">${fmtDateShort(r.check_out)}</td></tr>
 <tr><td class="l">Notti</td><td class="r">${nightsBetween(r.check_in, r.check_out)}</td></tr>
