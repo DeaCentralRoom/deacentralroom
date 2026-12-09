@@ -62,6 +62,7 @@ function NewQuote() {
     notes: "",
   });
   const [autoPrice, setAutoPrice] = useState(true);
+  const [stayTotal, setStayTotal] = useState<number | null>(null);
 
   const nights = useMemo(() => Math.max(1, nightsBetween(f.check_in, f.check_out)), [f.check_in, f.check_out]);
 
@@ -69,12 +70,14 @@ function NewQuote() {
   useEffect(() => {
     if (!autoPrice) return;
     const guests = Number(f.adults || 0) + Number(f.children || 0);
-    computeStayPrice(f.check_in, f.check_out, guests).then(({ ratePerNight }) => {
+    computeStayPrice(f.check_in, f.check_out, guests).then(({ ratePerNight, total }) => {
+      setStayTotal(Number(total.toFixed(2)));
       setF((s) => ({ ...s, rate_per_night: Number(ratePerNight.toFixed(2)) }));
     }).catch(() => {});
   }, [f.check_in, f.check_out, f.adults, f.children, autoPrice]);
 
-  const subtotal = Number(f.rate_per_night) * nights;
+  // Con prezzo automatico usa il totale esatto delle singole notti (evita centesimi da arrotondamento della media)
+  const subtotal = autoPrice && stayTotal !== null ? stayTotal : Number((Number(f.rate_per_night) * nights).toFixed(2));
   const taxAmount = useMemo(() => {
     if (!tax) return 0;
     const maxN = tax.max_nights ?? 7;
