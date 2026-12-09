@@ -35,7 +35,7 @@ function tierFor(table: GuestPricing | null | undefined, guests: number, allowZe
  */
 export function nightlyPrice(iso: string, guests: number, plans: NightlyPlan[], settings: PricingSettings): number {
   const guestCount = Math.max(1, Math.round(Number(guests || 0)));
-  const match = plans.find((plan) => iso >= plan.start_date && iso < plan.end_date);
+  const match = plans.find((plan) => iso >= plan.start_date && iso <= plan.end_date);
   const base = Number(match?.price ?? settings.defaultPrice);
   const extra = Math.max(0, guestCount - settings.baseOccupancy) * settings.extraPersonPrice;
 

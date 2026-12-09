@@ -23,3 +23,16 @@ describe("tabella prezzi per periodo", () => {
     expect(computeStayPriceFrom("2027-03-10", "2027-03-11", 3, [], settings).total).toBe(75);
   });
 });
+
+describe("soggiorno a cavallo di due periodi", () => {
+  const plans = [
+    { start_date: "2026-12-01", end_date: "2026-12-31", price: 100 },
+    { start_date: "2027-01-01", end_date: "2027-01-31", price: 60 },
+  ];
+  it("30-31 dicembre con tariffa di dicembre, 1 gennaio con tariffa di gennaio", () => {
+    expect(computeStayPriceFrom("2026-12-30", "2027-01-02", 2, plans, settings).total).toBe(260);
+  });
+  it("l'ultimo giorno del periodo usa la tariffa del periodo", () => {
+    expect(computeStayPriceFrom("2027-01-31", "2027-02-01", 2, plans, settings).total).toBe(60);
+  });
+});
